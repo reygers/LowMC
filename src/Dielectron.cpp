@@ -441,4 +441,123 @@ WeightedDielectronGenerationResult generateWeightedDielectrons(
     return result;
 }
 
+DielectronEventRecordSample sampleDielectronEventRecord(
+    const LowCurrent& current,
+    const DielectronEventRecordConfig& config) {
+    const auto& space = config.phaseSpace;
+    if (!validateDielectronPhaseSpace(space).valid() ||
+        !std::isfinite(config.enhancementFactor) || config.enhancementFactor < 1.0 ||
+        config.maxProposals <= 0) {
+        throw std::invalid_argument("invalid dielectron event-record configuration");
+    }
+    if (!current.chargeConservation().conserved) {
+        throw std::invalid_argument("dielectron event-record current must conserve charge");
+    }
+
+    const double sMin = space.massMin * space.massMin;
+    const double sMax = space.massMax * space.massMax;
+    const double maxRapidity = std::max(std::abs(space.rapidityMin), std::abs(space.rapidityMax));
+    const double maxEnergy = std::hypot(space.massMax, space.qTMax) * std::cosh(maxRapidity);
+    const double maxMomentum = std::hypot(space.qTMax, maxEnergy * std::tanh(maxRapidity));
+    const double maxLightConeEnergy = maxEnergy + maxMomentum;
+    if (!std::isfinite(maxLightConeEnergy)) {
+        throw std::invalid_argument("dielectron event-record phase space overflows");
+    }
+
+    // In the pair rest frame each leg's transverse current is bounded by
+    // |Q|/M times the ratio of p.q to |p.q + eta*M^2/2|. For a
+    // future-directed causal leg, |p*| <= p*.E in that frame.
+    double currentBound = 0.0;
+    for (const auto& leg : current.particles()) {
+        const auto& p = leg.momentum;
+        const double momentum = std::hypot(p.px, p.py, p.pz);
+        if (!std::isfinite(leg.charge) || !std::isfinite(p.E) ||
+            !std::isfinite(momentum) || p.E <= 0.0 || momentum > p.E * (1.0 + 1e-12)) {
+            throw std::invalid_argument("invalid charged leg for dielectron event-record sampling");
+        }
+        const double mass2 = (p.E - momentum) * (p.E + momentum);
+        // p.q >= E*M^2/(q.E + |q|), with a correction for rounding of
+        // nominally lightlike legs. For timelike legs p.q >= m*M as well.
+        const double dotOverMass2 = std::max(
+            p.E / maxLightConeEnergy -
+                std::max(0.0, momentum - p.E) * maxMomentum / sMin,
+            std::sqrt(std::max(0.0, mass2)) / space.massMax);
+        if (!(dotOverMass2 > 0.0) || !std::isfinite(mass2)) {
+            throw std::invalid_argument("could not bound charged-leg dot product");
+        }
+        const double restMomentumRatio = std::hypot(
+            1.0, std::sqrt(std::max(0.0, -mass2) / sMin) / dotOverMass2);
+        double propagatorRatio = 1.0;
+        if (config.virtualCurrentModel == VirtualCurrentModel::LichardEq2_8 &&
+            leg.inOutSign == InOutSign::Incoming) {
+            if (dotOverMass2 <= 0.5) {
+                throw std::invalid_argument(
+                    "cannot bound incoming Lichard denominator away from zero in this window");
+            }
+            propagatorRatio = 1.0 / (1.0 - 0.5 / dotOverMass2);
+        }
+        currentBound += std::abs(leg.charge) * restMomentumRatio * propagatorRatio;
+    }
+
+    // Intensity <= currentBound^2 / M^2, conversion <= alpha/(3*pi*M^2),
+    // and the normalized polarization weight <= 3/2. Sample M^2 with
+    // density proportional to 1/(M^2)^2 so these factors cancel in the bound.
+    const double massIntegral = (1.0 - sMin / sMax) / sMin;
+    const double qtRange = (space.qTMax - space.qTMin) * (space.qTMax + space.qTMin);
+    const double yRange = space.rapidityMax - space.rapidityMin;
+    const double phiRange = space.phiMax - space.phiMin;
+    const double angularVolume = 0.5 * qtRange * yRange * phiRange;
+    const double productionFactor = FineStructureConstant / (4.0 * pi() * pi());
+    const double conversionFactor = FineStructureConstant / (3.0 * pi());
+    const double envelope = (1.0 + 1e-8) * 1.5 * productionFactor * conversionFactor *
+        currentBound * currentBound * massIntegral * angularVolume;
+
+    DielectronEventRecordSample result;
+    result.virtualCurrentModel = config.virtualCurrentModel;
+    result.enhancementFactor = config.enhancementFactor;
+    result.proposalMean = config.enhancementFactor * envelope;
+    if (!std::isfinite(result.proposalMean) || result.proposalMean > config.maxProposals) {
+        throw std::runtime_error("dielectron proposal mean exceeds the proposal budget");
+    }
+    if (currentBound == 0.0) {
+        return result;
+    }
+    if (!(result.proposalMean > 0.0)) {
+        throw std::runtime_error("dielectron proposal mean underflowed");
+    }
+
+    std::mt19937_64 rng(config.seed);
+    auto unit = [&rng]() { return std::generate_canonical<double, 53>(rng); };
+    const auto proposals = std::poisson_distribution<std::int64_t>(result.proposalMean)(rng);
+    if (proposals > config.maxProposals) {
+        throw std::runtime_error("dielectron proposal count exceeds the proposal budget");
+    }
+    result.proposals = static_cast<int>(proposals);
+    for (int trial = 0; trial < result.proposals; ++trial) {
+        const double mass = std::clamp(
+            space.massMin / std::sqrt(1.0 - unit() * (1.0 - sMin / sMax)),
+            space.massMin, space.massMax);
+        const double qT = std::sqrt(space.qTMin * space.qTMin + unit() * qtRange);
+        const double rapidity = space.rapidityMin + unit() * yRange;
+        const double phi = space.phiMin + unit() * phiRange;
+        const double decayCosTheta = unit();
+        const double decayPhi = unit();
+        const double mass2 = mass * mass;
+        const double proposalDensity = 1.0 / (mass2 * mass2 * massIntegral * angularVolume);
+        auto sample = makeWeightedDielectronAtKinematics(
+            current, mass, qT, rapidity, phi, proposalDensity,
+            decayCosTheta, decayPhi, ElectronMassGeV, FineStructureConstant,
+            config.virtualCurrentModel);
+        const double probability = sample.dielectron.weight / envelope;
+        if (!std::isfinite(probability) || probability < 0.0 || probability > 1.0) {
+            throw std::runtime_error("dielectron sample lies outside the thinning envelope");
+        }
+        if (unit() < probability) {
+            sample.dielectron.weight = 1.0 / config.enhancementFactor;
+            result.pairs.push_back(sample.dielectron);
+        }
+    }
+    return result;
+}
+
 }  // namespace lowmc

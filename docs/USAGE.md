@@ -161,7 +161,7 @@ This path is currently exposed through the optional diagnostic executable
 conservative: the file format and basic gates are in place, but broader
 production validation is still ongoing.
 
-For now this is the only HepMC3 afterburner command name. A shorter production
+This is the real-photon afterburner command name. A shorter production
 alias, such as `lowmc_hepmc3_afterburner`, should wait until validation gates
 and output-mode conventions are more mature.
 
@@ -317,6 +317,43 @@ This workflow depends on the current validated pieces:
 The accepted first multiplicity convention is
 `N_gamma ~ Poisson(lambda_event)`, where `lambda_event` is the integrated Low
 yield in the configured `PhotonPhaseSpace`.
+
+### Dielectron Event-Record Output
+
+The dielectron afterburner takes a HepMC3 ASCII event sample and a window in
+pair mass, transverse momentum, and rapidity. Mass and transverse momentum
+are in GeV. Azimuth covers the full circle.
+
+```sh
+cmake --build build-hepmc3 --target lowmc_hepmc3_dielectron_afterburner
+build-hepmc3/adapters/hepmc3/lowmc_hepmc3_dielectron_afterburner input.hepmc3 output.hepmc3 \
+    --mass 0.15 0.60 --qt 0 1.0 --rapidity -0.8 0.8 --current lichard
+```
+
+The default current is `leading-low`. Use `--current lichard` for Lichard
+Eq. (2.8). The sampler needs a bound on the current over the entire window.
+The Lichard mode fails if the incoming-leg denominators cannot be bounded
+away from zero. The command also fails if the proposal budget is exceeded
+or the selected charges do not balance. It publishes the output file only
+after all events have been processed successfully.
+
+The number of pairs per event is Poisson distributed with mean equal to the
+integrated dielectron yield in the window. LowMC draws a Poisson number of
+proposals from an analytic upper bound and accepts each with probability
+equal to the density divided by the bound. This includes the polarization
+dependence of the decay. To increase statistics, use
+`--enhancement-factor F` to multiply the mean by `F`. For inclusive pair
+histograms, apply `LowMC:weight = 1/F` once per pair, in addition to any
+original generator event weight. The original event weights are preserved.
+
+Each pair is represented by a tagged intermediate virtual photon and two
+stable daughters at a common prompt vertex. The virtual photon is placed at
+the common beam collision vertex when available, with a root-level branch
+as the fallback. In such records, beam particles can be identified by status
+4. The original particles receive no recoil, so the total final-state
+four-momentum grows by the added pair four-momenta. Choose a window where
+the radiation can be treated as soft. Any daughter-track cuts can be applied
+downstream.
 
 ### HepMC3 Prototype Readiness
 

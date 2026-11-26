@@ -19,6 +19,7 @@ Current scope:
 * leading-order Low theorem
 * coherent soft-photon emission
 * leading-current soft virtual photons and weighted dielectron conversion
+* no-recoil dielectron event-record output
 * arbitrary charged external particles
 * event-by-event calculation
 
@@ -28,7 +29,6 @@ Not yet included:
 * recoil prescriptions
 * higher-order corrections
 * virtual-photon recoil or finite-$q$ corrections
-* unweighted dielectron event-record output
 
 ---
 

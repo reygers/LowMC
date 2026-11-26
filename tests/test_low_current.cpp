@@ -1,6 +1,7 @@
 #include "lowmc/LowMC.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -1985,6 +1986,8 @@ void testPDGChargeLookupHandlesOrdinaryMesons() {
     requirePDGCharge(321, +3, "K plus");
     requirePDGCharge(-321, -3, "K minus");
     requirePDGCharge(311, 0, "K zero");
+    requirePDGCharge(130, 0, "K long");
+    requirePDGCharge(310, 0, "K short");
     requirePDGCharge(411, +3, "D plus");
     requirePDGCharge(421, 0, "D zero");
     requirePDGCharge(521, +3, "B plus");
@@ -3112,6 +3115,87 @@ void testDielectronDecayAngularWeightMatchesCovariantContraction() {
     }
 }
 
+void testDielectronEventRecordRateAndShapes() {
+    const auto current = dielectronTestCurrent();
+    auto space = testDielectronPhaseSpace();
+    space.massMin = 0.055;
+    space.qTMin = 0.0;
+    constexpr int referenceSamples = 120000;
+    constexpr int events = 200;
+    constexpr int bins = 4;
+    constexpr int categories = 1 + 3 * bins;
+    for (const auto model : {lowmc::VirtualCurrentModel::LeadingLow,
+                             lowmc::VirtualCurrentModel::LichardEq2_8}) {
+        const auto categoryIndices = [&](const lowmc::Dielectron& pair) {
+            const auto q = pair.pairMomentum();
+            const auto j = current.current(q, model);
+            const auto l = pair.electron - pair.positron;
+            const double me = lowmc::ElectronMassGeV;
+            const double cosSquared = l.dot(j) * l.dot(j) /
+                ((q.mass2() - 4.0 * me * me) * (-j.mass2()));
+            require(std::isfinite(cosSquared) && cosSquared >= 0.0 && cosSquared <= 1.0 + 1.0e-9,
+                "polarization angle must be physical");
+            const auto bin = [](double fraction) {
+                return static_cast<int>(bins * std::clamp(fraction, 0.0, 0.99999));
+            };
+            return std::array<int, 4>{
+                0,
+                1 + bin((std::sqrt(q.mass2()) - space.massMin) / (space.massMax - space.massMin)),
+                1 + bins + bin(q.pt() / space.qTMax),
+                1 + 2 * bins + bin(std::sqrt(cosSquared)),
+            };
+        };
+
+        lowmc::WeightedDielectronGeneratorConfig reference;
+        reference.phaseSpace = space;
+        reference.samples = referenceSamples;
+        reference.seed = 83523;
+        reference.kinematicProposal = lowmc::DielectronKinematicProposal::UniformMassSquaredQT2;
+        reference.virtualCurrentModel = model;
+        const auto weighted = lowmc::generateWeightedDielectrons(current.particles(), reference);
+        std::array<double, categories> sumWeights{};
+        std::array<double, categories> sumSquaredWeights{};
+        for (const auto& sample : weighted.samples) {
+            const double weight = sample.dielectron.weight;
+            for (const int index : categoryIndices(sample.dielectron)) {
+                sumWeights[index] += weight;
+                sumSquaredWeights[index] += weight * weight;
+            }
+        }
+
+        lowmc::DielectronEventRecordConfig config;
+        config.phaseSpace = space;
+        config.virtualCurrentModel = model;
+        config.enhancementFactor = 30.0 * referenceSamples / sumWeights[0];
+        std::array<int, categories> observed{};
+        double sumSquaredCounts = 0.0;
+        for (int event = 0; event < events; ++event) {
+            config.seed = 48291 + event;
+            const auto result = lowmc::sampleDielectronEventRecord(current, config);
+            const double count = static_cast<double>(result.pairs.size());
+            sumSquaredCounts += count * count;
+            for (const auto& pair : result.pairs) {
+                requireNear(pair.weight * config.enhancementFactor, 1.0, 1.0e-14,
+                    "event-record pairs have one inverse-enhancement weight");
+                for (const int index : categoryIndices(pair)) {
+                    ++observed[index];
+                }
+            }
+        }
+        const double normalization = events * config.enhancementFactor / referenceSamples;
+        for (int bin = 0; bin < categories; ++bin) {
+            const double expected = normalization * sumWeights[bin];
+            const double standardError = std::sqrt(expected +
+                normalization * normalization * sumSquaredWeights[bin]);
+            requireNear(observed[bin], expected, 5.0 * standardError,
+                "event-record pair rate and mass, pT, and polarization distributions");
+        }
+        const double mean = static_cast<double>(observed[0]) / events;
+        const double variance = sumSquaredCounts / events - mean * mean;
+        requireNear(variance / mean, 1.0, 0.45, "per-event pair counts have Poisson variance");
+    }
+}
+
 void testVirtualPhotonMasslessLimitMatchesRealPhotonDensity() {
     const lowmc::LowCurrent current = dielectronTestCurrent();
     const double qT = 0.1;
@@ -3306,6 +3390,7 @@ int main() {
     testUniformMassSquaredQT2ProposalIncludesZeroQT();
     testDielectronDecayAngularWeightIsNormalized();
     testDielectronDecayAngularWeightMatchesCovariantContraction();
+    testDielectronEventRecordRateAndShapes();
     testVirtualPhotonMasslessLimitMatchesRealPhotonDensity();
     testLichardEq2_8MasslessLimitMatchesLeadingIntensity();
     testWeightedDielectronGeneratorIsReproducible();

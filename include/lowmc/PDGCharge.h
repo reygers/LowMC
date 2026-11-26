@@ -61,6 +61,8 @@ struct PDGChargeLookupResult {
     case 22:
     case 23:
     case 25:
+    case 130: // K_L
+    case 310: // K_S
         return {true, 0};
     case 24:
         return {true, sign * +3};

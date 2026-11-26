@@ -6,6 +6,7 @@
 #include <HepMC3/Units.h>
 
 #include "lowmc/AdapterSupport.h"
+#include "lowmc/Dielectron.h"
 #include "lowmc/ShapeUnweighting.h"
 
 namespace HepMC3 {
@@ -55,5 +56,11 @@ struct HepMC3LowPhotonOutputResult {
     HepMC3::GenEvent& event,
     const std::vector<ShapeUnweightedPhotonCandidate>& photons,
     const HepMC3LowPhotonOutputOptions& options = {});
+
+// Append tagged prompt gamma* -> e+e- branches without assigning recoil.
+// Any enhancement weight is carried by each pair, not by the original event.
+void appendLowDielectrons(
+    HepMC3::GenEvent& event,
+    const DielectronEventRecordSample& sample);
 
 }  // namespace lowmc::hepmc3

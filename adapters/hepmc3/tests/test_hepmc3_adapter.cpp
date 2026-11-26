@@ -5,12 +5,15 @@
 #include <HepMC3/GenEvent.h>
 #include <HepMC3/GenParticle.h>
 #include <HepMC3/GenVertex.h>
+#include <HepMC3/ReaderAscii.h>
 #include <HepMC3/Units.h>
+#include <HepMC3/WriterAscii.h>
 
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -474,6 +477,75 @@ void testAppendRejectsInvalidEnhancementFactor() {
     require(event.vertices().empty(), "enhancement rejection should not modify vertices");
 }
 
+void testDielectronRoundTrip() {
+    for (const auto momentumUnit : {HepMC3::Units::GEV, HepMC3::Units::MEV}) {
+        HepMC3::GenEvent event(momentumUnit, HepMC3::Units::MM);
+        const double scale = momentumUnit == HepMC3::Units::MEV ? 1000.0 : 1.0;
+        auto beam = std::make_shared<HepMC3::GenParticle>(
+            HepMC3::FourVector(0.0, 0.0, 2.0 * scale, 3.0 * scale), 2212, 4);
+        auto proton = std::make_shared<HepMC3::GenParticle>(
+            HepMC3::FourVector(0.0, 1.0 * scale, 0.0, 2.0 * scale), 2212, 1);
+        auto collision = std::make_shared<HepMC3::GenVertex>(HepMC3::FourVector(1, 2, 3, 0));
+        collision->add_particle_in(beam);
+        collision->add_particle_out(proton);
+        event.add_vertex(collision);
+        event.weights() = {2.5};
+
+        lowmc::DielectronEventRecordSample sample;
+        sample.virtualCurrentModel = lowmc::VirtualCurrentModel::LichardEq2_8;
+        sample.enhancementFactor = momentumUnit == HepMC3::Units::MEV ? 20.0 : 1.0;
+        const double leptonEnergy = std::hypot(0.025, lowmc::ElectronMassGeV);
+        sample.pairs = {
+            {{leptonEnergy, 0.025, 0.0, 0.0}, {leptonEnergy, -0.025, 0.0, 0.0},
+                1.0 / sample.enhancementFactor},
+        };
+        lowmc::hepmc3::appendLowDielectrons(event, sample);
+
+        std::stringstream ascii;
+        HepMC3::WriterAscii writer(ascii);
+        writer.set_precision(17);
+        writer.write_event(event);
+        writer.close();
+        HepMC3::ReaderAscii reader(ascii);
+        HepMC3::GenEvent reread;
+        require(reader.read_event(reread), "should read appended dielectrons");
+        require(reread.momentum_unit() == momentumUnit, "event momentum units retained");
+        require(reread.weights() == std::vector<double>{2.5}, "original weights retained");
+        require(reread.particles().size() == 5, "two original particles and one virtual photon branch");
+        require(reread.beams().size() == 1, "only original beam at event root");
+        const auto selection = lowmc::hepmc3::selectChargedParticles(reread);
+        require(selection.selectedParticles.size() == 2, "exclude tagged daughters from current");
+        const auto& parent = reread.particles()[2];
+        require(parent->pid() == 22 && parent->status() == 2, "virtual photon is intermediate");
+        require(parent->production_vertex() == reread.particles()[0]->end_vertex(),
+            "virtual photon originates at the collision vertex");
+        require(parent->attribute_as_string("LowMC:model") == "lichard-eq-2.8", "model tag");
+        requireNear(parent->momentum().m(), 2 * leptonEnergy * scale, 1.0e-10,
+            "virtual photon has the pair mass");
+        const auto decay = parent->end_vertex();
+        require(decay && decay->particles_out().size() == 2, "common decay vertex");
+        requireNear(decay->position().x(), 1.0, 1e-12, "prompt daughters at collision position");
+        const auto& electron = decay->particles_out()[0];
+        const auto& positron = decay->particles_out()[1];
+        require(electron->pid() == 11 && positron->pid() == -11 &&
+            electron->status() == 1 && positron->status() == 1, "stable e+e- daughters");
+        requireNear(electron->momentum().px(), 0.025 * scale, 1e-12, "daughter units");
+        requireNear(positron->momentum().px(), -0.025 * scale, 1e-12, "daughter units");
+        for (const auto& daughter : {electron, positron}) {
+            requireNear(daughter->momentum().m(), lowmc::ElectronMassGeV * scale, 1e-10,
+                "on-shell daughter");
+            require(daughter->attribute_as_string("LowMC:recoil") == "none", "no recoil tag");
+            const auto weight = daughter->attribute<HepMC3::DoubleAttribute>("LowMC:weight");
+            if (sample.enhancementFactor != 1.0) {
+                requireNear(requireAttribute(weight, "enhanced pair weight")->value(),
+                    1.0 / sample.enhancementFactor, 1e-12, "enhanced pair weight");
+            } else {
+                require(!weight, "physical pairs have implicit unit weight");
+            }
+        }
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -483,6 +555,7 @@ int main() {
     testAppendUnweightedLowPhotons();
     testAppendEnhancedLowPhotons();
     testAppendRejectsInvalidEnhancementFactor();
+    testDielectronRoundTrip();
 
     std::cout << "All LowMC HepMC3 adapter tests passed\n";
     return EXIT_SUCCESS;
