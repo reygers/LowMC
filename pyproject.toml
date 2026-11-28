@@ -1,0 +1,20 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "lowmc"
+version = "0.1.0"
+description = "Weighted soft-photon and dielectron generation using Low's theorem"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[tool.scikit-build]
+cmake.version = ">=3.18"
+cmake.define.LOWMC_ENABLE_PYTHON = "ON"
+build.targets = ["lowmc_python"]
+install.components = ["Python"]
+wheel.packages = []
+sdist.exclude = ["data", "output", "tmp", "build*"]

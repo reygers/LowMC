@@ -1,6 +1,7 @@
 #include "lowmc/LowMC.h"
 
 #include <cmath>
+#include <iomanip>
 #include <iostream>
 #include <vector>
 
@@ -39,20 +40,18 @@ int main() {
     std::cout << "Example: generate weighted soft dielectrons\n";
     std::cout << "selected_particles=" << selectedParticles.size() << '\n';
     std::cout << "weighted_dielectrons=" << result.samples.size() << '\n';
-    std::cout << "mean_weight=" << result.weightSummary.meanWeight << '\n';
-    std::cout << "effective_sample_size="
-              << result.weightSummary.effectiveSampleSize << '\n';
-    std::cout << "signed_charge_sum="
-              << result.chargeConservation.netCharge << '\n';
+    std::cout << std::setprecision(17)
+              << "event_yield_estimate=" << result.weightSummary.sumWeight / config.samples << '\n';
 
     if (!result.samples.empty()) {
         const lowmc::WeightedDielectronSample& sample = result.samples.front();
-        std::cout << "first_pair_mass=" << sample.mass << '\n';
-        std::cout << "first_pair_qT=" << sample.qT << '\n';
-        std::cout << "first_pair_rapidity=" << sample.rapidity << '\n';
-        std::cout << "first_electron_E=" << sample.dielectron.electron.E << '\n';
-        std::cout << "first_positron_E=" << sample.dielectron.positron.E << '\n';
-        std::cout << "first_pair_weight=" << sample.dielectron.weight << '\n';
+        const auto& electron = sample.dielectron.electron;
+        const auto& positron = sample.dielectron.positron;
+        std::cout << "first_electron=" << electron.E << ' ' << electron.px << ' '
+                  << electron.py << ' ' << electron.pz << '\n';
+        std::cout << "first_positron=" << positron.E << ' ' << positron.px << ' '
+                  << positron.py << ' ' << positron.pz << '\n';
+        std::cout << "first_pair_weight=" << sample.dielectron.weight / config.samples << '\n';
     }
 
     return 0;

@@ -13,6 +13,7 @@ default.
 | `basic/evaluate_low_current.cpp` | Evaluate the coherent current, intensity, and density at one photon momentum | `lowmc_example_low_current` |
 | `basic/generate_weighted_photons.cpp` | Generate weighted photons from a hand-constructed charged event | `lowmc_example_weighted_photons` |
 | `basic/generate_weighted_dielectrons.cpp` | Generate weighted virtual photons and polarization-aware electron-positron decays | `lowmc_example_weighted_dielectrons` |
+| `basic/generate_weighted_dielectrons.py` | Run the same weighted-dielectron example in Python | [Python interface](../docs/PYTHON.md) |
 | `basic/sample_event_multiplicity.cpp` | Integrate `lambda_event` and make one physical Poisson multiplicity draw | `lowmc_example_event_multiplicity` |
 
 ## Advanced
@@ -24,6 +25,7 @@ These examples introduce shape unweighting or optional event interfaces.
 | `advanced/shape_unweighting.cpp` | Generate unweighted Low-shape candidates and inspect the envelope diagnostics | Core only |
 | `advanced/hepmc3_afterburner.py` | Run the provisional HepMC3 afterburner and summarize its output | `LOWMC_ENABLE_HEPMC3=ON` |
 | `advanced/pythia8_weighted_photons.cpp` | Select a generated Pythia event in memory and generate weighted Low photons | `LOWMC_ENABLE_PYTHIA8=ON` |
+| `advanced/pythia8_weighted_radiation.py` | Fill weighted photon and dielectron histograms from generated events | Python interface and PYTHIA 8 Python wrapper |
 
 The optional Pythia build also provides
 `lowmc_pythia8_alice_dielectron_benchmark`. It generates 13 TeV

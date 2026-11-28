@@ -34,3 +34,22 @@ jobs:
 
       - name: Test installed-package consumer
         run: ctest --test-dir build/install-consumer --output-on-failure
+
+  python-source-install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the Python package
+        run: python -m pip install .
+      - name: Build the matching C++ example
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target lowmc_example_weighted_dielectrons --parallel 2
+      - name: Test the installed package and compare with C++
+        run: python tests/test_python_interface.py --cpp-example build/lowmc_example_weighted_dielectrons

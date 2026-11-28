@@ -82,6 +82,11 @@ The repository contains a seven-example learning path under
 examples. The basic executables are built by default; optional examples are
 enabled with their corresponding adapters.
 
+For Python analysis, run `python -m pip install .` from a source checkout.
+The optional `lowmc` module returns weighted photon and dielectron samples as
+NumPy arrays and accepts events from the PYTHIA 8 Python wrapper.
+[Python installation and examples](docs/PYTHON.md)
+
 ## Basic Usage
 
 The most stable interface is the direct core workflow:

@@ -8,6 +8,7 @@ include(CMakePackageConfigHelpers)
 option(LOWMC_ENABLE_HEPMC3 "Build the optional HepMC3 adapter target" OFF)
 option(LOWMC_ENABLE_PYTHIA8 "Build the optional Pythia8 adapter target" OFF)
 option(LOWMC_ENABLE_PHOTOS "Build the optional PHOTOS HepMC3 benchmark" OFF)
+option(LOWMC_ENABLE_PYTHON "Build the optional Python bindings" OFF)
 
 set(PHOTOS_ROOT "" CACHE PATH "PHOTOS installation prefix")
 
@@ -77,6 +78,17 @@ if(LOWMC_ENABLE_PYTHIA8)
 endif()
 
 include(cmake/LowMCTargets.cmake)
+
+if(LOWMC_ENABLE_PYTHON)
+    find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
+    find_package(pybind11 CONFIG REQUIRED)
+    set_property(TARGET lowmc_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+    pybind11_add_module(lowmc_python MODULE bindings/bindings.cpp)
+    set_target_properties(lowmc_python PROPERTIES OUTPUT_NAME _core)
+    target_link_libraries(lowmc_python PRIVATE lowmc_core)
+    install(TARGETS lowmc_python LIBRARY DESTINATION lowmc COMPONENT Python)
+    install(FILES bindings/lowmc/__init__.py DESTINATION lowmc COMPONENT Python)
+endif()
 
 install(
     TARGETS lowmc_core

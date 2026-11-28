@@ -1985,6 +1985,8 @@ void testPDGChargeLookupHandlesOrdinaryMesons() {
     requirePDGCharge(321, +3, "K plus");
     requirePDGCharge(-321, -3, "K minus");
     requirePDGCharge(311, 0, "K zero");
+    requirePDGCharge(130, 0, "K long");
+    requirePDGCharge(310, 0, "K short");
     requirePDGCharge(411, +3, "D plus");
     requirePDGCharge(421, 0, "D zero");
     requirePDGCharge(521, +3, "B plus");
