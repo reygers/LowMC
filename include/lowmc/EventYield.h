@@ -52,6 +52,8 @@ struct PhotonMultiplicityDiagnostic {
     std::uint64_t seed = 0;
 };
 
+// The LowCurrent overloads use its configured real-photon intensity model.
+// The particle-vector overloads use covariant Low.
 [[nodiscard]] EventYieldEstimate estimateEventYield(
     const LowCurrent& current,
     const PhotonPhaseSpace& phaseSpace,

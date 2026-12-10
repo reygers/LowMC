@@ -30,7 +30,7 @@ namespace {
     const GridAdaptiveEtaPhiCell& cell) {
     const double eta = 0.5 * (cell.etaMin + cell.etaMax);
     const double phi = 0.5 * (cell.phiMin + cell.phiMax);
-    const double intensity = current.intensity(photonFromKTEtaPhi(kT, eta, phi));
+    const double intensity = current.realPhotonIntensity(photonFromKTEtaPhi(kT, eta, phi));
     if (!std::isfinite(intensity) || intensity < 0.0) {
         throw std::runtime_error("grid-adaptive eta-phi proposal found invalid intensity");
     }
@@ -55,7 +55,7 @@ namespace {
                 cell.phiMin + (cell.phiMax - cell.phiMin) *
                                   (static_cast<double>(phiIndex) + 0.5) /
                                   static_cast<double>(probeBins);
-            const double intensity = current.intensity(photonFromKTEtaPhi(kT, eta, phi));
+            const double intensity = current.realPhotonIntensity(photonFromKTEtaPhi(kT, eta, phi));
             if (!std::isfinite(intensity) || intensity < 0.0) {
                 throw std::runtime_error(
                     "grid-adaptive eta-phi proposal found invalid intensity");

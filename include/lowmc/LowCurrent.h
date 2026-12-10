@@ -22,9 +22,17 @@ enum class VirtualCurrentModel {
     LichardEq2_8,
 };
 
+enum class RealPhotonIntensityModel {
+    CovariantLow,
+    HaissinskiTransverse,
+};
+
 class LowCurrent {
 public:
     explicit LowCurrent(std::vector<ChargedParticle> particles);
+    LowCurrent(
+        std::vector<ChargedParticle> particles,
+        RealPhotonIntensityModel realPhotonModel);
 
     [[nodiscard]] const std::vector<ChargedParticle>& particles() const;
 
@@ -37,12 +45,15 @@ public:
         const FourVector& photonMomentum,
         VirtualCurrentModel model) const;
     [[nodiscard]] double intensityPairSum(const FourVector& photonMomentum) const;
+    // Real-photon intensity in the input frame, using the configured model.
+    [[nodiscard]] double realPhotonIntensity(const FourVector& photonMomentum) const;
 
     [[nodiscard]] ChargeConservationDiagnostic chargeConservation(
         double tolerance = 1.0e-12) const;
 
 private:
     std::vector<ChargedParticle> particles_;
+    RealPhotonIntensityModel realPhotonModel_;
 };
 
 [[nodiscard]] double lowPhotonDensity(

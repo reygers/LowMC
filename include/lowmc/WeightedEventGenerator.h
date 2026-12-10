@@ -18,6 +18,7 @@ struct WeightedEventGeneratorConfig {
     std::uint64_t seed = 12345;
     GridAdaptiveEtaPhiProposalConfig gridConfig = tunedMassGridAdaptiveEtaPhiConfig();
     int oversamplingFactor = 1;
+    RealPhotonIntensityModel realPhotonModel = RealPhotonIntensityModel::CovariantLow;
 };
 
 struct WeightedEventPhotonSample {

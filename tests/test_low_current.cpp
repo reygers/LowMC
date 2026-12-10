@@ -183,6 +183,8 @@ void testRandomMultiparticleCurrentMatchesPairSum() {
         require(current.chargeConservation().conserved,
             "random multiparticle fixture should conserve signed charge");
         const double currentSquared = current.intensity(photon);
+        const lowmc::LowCurrent haissinski(
+            particles, lowmc::RealPhotonIntensityModel::HaissinskiTransverse);
         const double pairSum = current.intensityPairSum(photon);
         const long double reference = longDoublePairSum(particles, photon);
         const double scale = std::max(1.0, std::abs(static_cast<double>(reference)));
@@ -190,7 +192,70 @@ void testRandomMultiparticleCurrentMatchesPairSum() {
             "random multiparticle current should match the explicit pair sum");
         requireNear(currentSquared, static_cast<double>(reference), 5.0e-11 * scale,
             "random multiparticle current should match a long-double pair sum");
+        requireNear(haissinski.realPhotonIntensity(photon), currentSquared, 5.0e-11 * scale,
+            "Haissinski and covariant Low should agree for complete real-photon currents");
     }
+}
+
+void testHaissinskiWeightedPhotonsAndYields() {
+    const std::vector<lowmc::ChargedParticle> missingTrack = {
+        {{2.0, 1.0, 0.0, 0.0}, +1.0, lowmc::InOutSign::Outgoing},
+    };
+    auto complete = missingTrack;
+    complete.push_back({{2.0, -1.0, 0.0, 0.0}, -1.0, lowmc::InOutSign::Outgoing});
+    const auto model = lowmc::RealPhotonIntensityModel::HaissinskiTransverse;
+    const lowmc::LowCurrent transverse(missingTrack, model);
+    const lowmc::FourVector photon{0.1, 0.0, 0.1, 0.0};
+    requireNear(transverse.realPhotonIntensity(photon), 25.0, 1.0e-12,
+        "one visible track should give the analytic transverse intensity");
+    require(lowmc::LowCurrent(missingTrack).realPhotonIntensity(photon) < 0.0,
+        "covariant Low has no physical intensity for this incomplete selection");
+
+    lowmc::WeightedEventGeneratorConfig config;
+    config.phaseSpace = testPhaseSpace();
+    config.samples = 32;
+    config.gridConfig = {12, 16, 0};
+    const auto low = lowmc::generateWeightedPhotons(complete, config);
+    config.realPhotonModel = model;
+    const auto full = lowmc::generateWeightedPhotons(complete, config);
+    const auto partial = lowmc::generateWeightedPhotons(missingTrack, config);
+    require(full.chargeConservation.conserved && !partial.chargeConservation.conserved &&
+        partial.chargeConservation.netCharge == 1.0,
+        "weighted Haissinski should report the original signed charge sum");
+    require(full.samples.size() == low.samples.size() &&
+        partial.samples.size() == static_cast<std::size_t>(config.samples),
+        "both real-photon models should generate all requested samples");
+    for (std::size_t i = 0; i < full.samples.size(); ++i) {
+        requireNear(full.photons[i].weight, low.photons[i].weight, 1.0e-12,
+            "complete-event weighted samples should agree for the same seed");
+        const auto& sample = partial.samples[i];
+        const auto& k = sample.photon.momentum;
+        const double nx = k.px / k.E;
+        const double denominator = 2.0 * k.E - k.px;
+        const double twoPi = 2.0 * std::acos(-1.0);
+        const double weight = lowmc::FineStructureConstant / (twoPi * twoPi) *
+            (1.0 - nx * nx) / (denominator * denominator * sample.proposalDensity);
+        requireNear(sample.photon.weight, weight, 1.0e-12,
+            "missing-track sample should use the transverse target density");
+    }
+
+    const auto& phaseSpace = config.phaseSpace;
+    const lowmc::EventYieldIntegrationConfig midpointConfig{4, 12, 16};
+    const lowmc::AdaptiveEventYieldIntegrationConfig adaptiveConfig{4, 1, 1, config.gridConfig};
+    const auto midpoint = lowmc::estimateEventYield(transverse, phaseSpace, midpointConfig);
+    const auto adaptive = lowmc::estimateAdaptiveEventYield(transverse, phaseSpace, adaptiveConfig);
+    const auto factorized =
+        lowmc::estimateFactorizedAdaptiveEventYield(transverse, phaseSpace, adaptiveConfig);
+    require(midpoint.lambdaEvent > 0.0, "missing-track integrated yield should be positive");
+    requireNear(adaptive.lambdaEvent, midpoint.lambdaEvent, 1.0e-14,
+        "adaptive and midpoint yields should agree on the same angular grid");
+    requireNear(factorized.lambdaEvent, midpoint.lambdaEvent, 1.0e-14,
+        "the transverse density should obey real-photon kT factorization");
+    requireNear(
+        lowmc::estimateEventYield(lowmc::LowCurrent(complete, model), phaseSpace, midpointConfig)
+            .lambdaEvent,
+        lowmc::estimateEventYield(complete, phaseSpace, midpointConfig).lambdaEvent, 1.0e-14,
+        "complete-event integrated yields should agree for both models");
 }
 
 long double stableBackToBackDipoleIntensity(
@@ -3220,6 +3285,7 @@ int main() {
     testFiniteMassCollinearRegularization();
     testCurrentSquaredMatchesPairSum();
     testRandomMultiparticleCurrentMatchesPairSum();
+    testHaissinskiWeightedPhotonsAndYields();
     testBoostedDipoleDoublePrecisionAgainstLongDoubleReference();
     testBackToBackDipoleAngleIntegral();
     testIncomingOutgoingScatteringAngleIntegral();

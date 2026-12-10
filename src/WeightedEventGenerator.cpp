@@ -32,7 +32,7 @@ WeightedEventGenerationResult generateWeightedPhotons(
     const double inverseOversamplingFactor =
         1.0 / static_cast<double>(config.oversamplingFactor);
 
-    const LowCurrent current(selectedParticles);
+    const LowCurrent current(selectedParticles, config.realPhotonModel);
     WeightedEventGenerationResult result;
     result.chargeConservation = current.chargeConservation();
     result.gridBuildKT = std::sqrt(config.phaseSpace.kTMin * config.phaseSpace.kTMax);

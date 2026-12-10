@@ -26,7 +26,10 @@ FourComponents components(const lowmc::FourVector& p) {
     return {p.E, p.px, p.py, p.pz};
 }
 
-void validateInput(const std::vector<lowmc::ChargedParticle>& particles, int samples) {
+void validateInput(
+    const std::vector<lowmc::ChargedParticle>& particles,
+    int samples,
+    bool requireBalancedCharge = true) {
     if (samples <= 0) {
         throw std::invalid_argument("samples must be positive");
     }
@@ -41,7 +44,8 @@ void validateInput(const std::vector<lowmc::ChargedParticle>& particles, int sam
         }
         signedCharge += particle.charge * lowmc::signValue(particle.inOutSign);
     }
-    if (!std::isfinite(signedCharge) || std::abs(signedCharge) > 1.0e-12) {
+    if (!std::isfinite(signedCharge) ||
+        (requireBalancedCharge && std::abs(signedCharge) > 1.0e-12)) {
         throw std::invalid_argument("incoming and outgoing charges must balance");
     }
 }
@@ -66,9 +70,16 @@ std::vector<lowmc::ChargedParticle> selectPythiaParticles(
 
 py::dict samplePhotons(
     const std::vector<lowmc::ChargedParticle>& particles,
-    Bounds kt, Bounds eta, int samples, std::uint64_t seed, Bounds phi) {
-    validateInput(particles, samples);
+    Bounds kt, Bounds eta, int samples, std::uint64_t seed, Bounds phi,
+    const std::string& model) {
     lowmc::WeightedEventGeneratorConfig config;
+    if (model == "haissinski") {
+        config.realPhotonModel = lowmc::RealPhotonIntensityModel::HaissinskiTransverse;
+    } else if (model != "covariant-low") {
+        throw std::invalid_argument("model must be 'covariant-low' or 'haissinski'");
+    }
+    validateInput(
+        particles, samples, config.realPhotonModel == lowmc::RealPhotonIntensityModel::CovariantLow);
     config.phaseSpace = {kt[0], kt[1], eta[0], eta[1], phi[0], phi[1]};
     config.samples = samples;
     config.seed = seed;
@@ -90,7 +101,11 @@ py::dict samplePhotons(
         }
         weightRows(index) = photon.weight / samples;
     }
-    return py::dict(py::arg("photons") = photons, py::arg("weights") = weights);
+    return py::dict(
+        py::arg("photons") = photons,
+        py::arg("weights") = weights,
+        py::arg("net_charge") = generated.chargeConservation.netCharge,
+        py::arg("charge_conserved") = generated.chargeConservation.conserved);
 }
 
 py::dict sampleDielectrons(
@@ -159,6 +174,7 @@ PYBIND11_MODULE(_core, module) {
     module.def("sample_photons", &samplePhotons,
         py::arg("particles"), py::kw_only(), py::arg("kt"), py::arg("eta"),
         py::arg("samples"), py::arg("seed"), py::arg("phi") = fullAzimuth,
+        py::arg("model") = "covariant-low",
         "Sample one event. Return (E, px, py, pz) arrays in GeV and per-event histogram weights.");
     module.def("sample_dielectrons", &sampleDielectrons,
         py::arg("particles"), py::kw_only(), py::arg("mass"), py::arg("qt"), py::arg("rapidity"),

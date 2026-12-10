@@ -127,6 +127,23 @@ $$
 This reduces the computational cost of evaluating one photon direction from
 $O(N^2)$ to $O(N)$.
 
+## Haïssinski transverse form
+
+For real photons, the opt-in `HaissinskiTransverse` model uses
+$S(k)=|\sum_i\eta_iQ_i(\hat{\mathbf k}\times\mathbf p_i)/(p_i\cdot k)|^2$.
+It sums the transverse contributions coherently in $O(N)$ and is equivalent
+to $-J^2$ when the selected charges balance. With missing charged tracks it
+estimates the radiation from the visible current in the input frame. The
+result can depend on that frame and does not restore contributions from the
+missing tracks. WA102 used this form to study sensitivity to track losses
+([Belogianni et al., Sec. 2.3](https://doi.org/10.1016/S0370-2693(02)02837-X)).
+
+For weighted generation, set `WeightedEventGeneratorConfig::realPhotonModel`
+to `RealPhotonIntensityModel::HaissinskiTransverse`. For yield integration,
+construct `LowCurrent(particles, RealPhotonIntensityModel::HaissinskiTransverse)`
+and pass it to the midpoint, adaptive, or factorized adaptive integrator.
+Use the signed charge diagnostic to document incomplete selections.
+
 ---
 
 # Event-generator ensemble

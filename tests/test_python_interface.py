@@ -36,13 +36,27 @@ def check_sampling():
         lowmc.ChargedParticle((2.0, 1.0, 0.0, 0.0), 1.0),
         lowmc.ChargedParticle((2.0, -1.0, 0.0, 0.0), -1.0),
     ]
-    photon = lowmc.sample_photons(
-        particles, kt=(0.01, 0.2), eta=(-1, 1), samples=32, seed=12345,
-    )
+    photon_options = dict(kt=(0.01, 0.2), eta=(-1, 1), samples=32, seed=12345)
+    photon = lowmc.sample_photons(particles, **photon_options)
     photons, weights = photon["photons"], photon["weights"]
     assert photons.shape == (32, 4) and weights.shape == (32,)
     assert np.isfinite(weights).all() and (weights >= 0).all() and weights.sum() > 0
     np.testing.assert_allclose(photons[:, 0], np.linalg.norm(photons[:, 1:], axis=1))
+    full = lowmc.sample_photons(particles, model="haissinski", **photon_options)
+    # Round-off in equivalent densities can break adaptive grid ties differently.
+    full_weights = full["weights"]
+    assert np.isfinite(full_weights).all() and (full_weights >= 0).all()
+    yield_difference = abs(full_weights.sum() - weights.sum())
+    combined_error = np.sqrt(
+        weights.size * (weights.var(ddof=1) + full_weights.var(ddof=1))
+    )
+    assert yield_difference <= 5 * combined_error
+    assert full["charge_conserved"]
+    partial = lowmc.sample_photons(particles[:1], model="haissinski", **photon_options)
+    assert not partial["charge_conserved"] and partial["net_charge"] == 1.0
+    assert np.isfinite(partial["weights"]).all() and (partial["weights"] > 0).all()
+    with np.testing.assert_raises_regex(ValueError, "charges must balance"):
+        lowmc.sample_photons(particles[:1], **photon_options)
 
     options = dict(mass=(0.02, 0.2), qt=(0, 0.2), rapidity=(-1, 1), samples=32, seed=12345)
     leading = lowmc.sample_dielectrons(particles, **options)

@@ -40,15 +40,19 @@ dielectrons = lowmc.sample_dielectrons(
 ```
 
 Supply momenta in GeV as `(E, px, py, pz)` and charges in units of the
-positron charge. Set `incoming=True` for incoming particles. Incoming and
-outgoing charges must balance. Each call samples a single event. Use distinct,
+positron charge. Set `incoming=True` for incoming particles. The default photon
+model, `covariant-low`, and both dielectron currents require balanced charge.
+Use `sample_photons(..., model="haissinski")` for the transverse real-photon
+estimator, including when reconstructed tracks are missing. Photon results
+report `net_charge` (outgoing minus incoming charge) and `charge_conserved`.
+Each call samples a single event. Use distinct,
 reproducible seeds in an event loop. Azimuth covers the full circle by default
 and can be restricted with `phi=(min, max)` in radians. The default
 dielectron current is `leading-low`. The dielectron sampler uses a proposal
 uniform in squared mass and squared pair transverse momentum when the
 `qt` range starts at zero, and a logarithmic proposal otherwise.
 
-Results are dictionaries of NumPy arrays. `photons["photons"]`,
+Samples and weights are returned as NumPy arrays. `photons["photons"]`,
 `dielectrons["electrons"]`, and `dielectrons["positrons"]` each have shape
 `(samples, 4)` in the same four-vector convention. The two daughter rows at
 each index form one pair. Both samplers return a `weights` array. Use these
