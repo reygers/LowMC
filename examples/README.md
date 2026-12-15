@@ -53,7 +53,7 @@ column. Use the returned weights directly in per-event histograms.
 With a C++ PYTHIA 8 installation and `pythia8-config` on your path:
 
 ```sh
-cmake -S . -B build-julia -DLOWMC_ENABLE_PYTHIA8=ON
+cmake -S . -B build-julia -DLOWMC_ENABLE_JULIA=ON -DLOWMC_ENABLE_PYTHIA8=ON
 cmake --build build-julia --target lowmc_julia lowmc_julia_pythia8
 LOWMC_BUILD_DIR=build-julia julia examples/advanced/pythia8_weighted_radiation.jl
 ```
@@ -90,4 +90,5 @@ belong under `diagnostics/` or `scripts/`.
 The shape-unweighting example returns candidates distributed according to the
 Low-photon shape. It does not sample the physical event multiplicity. The
 HepMC3 example demonstrates the composed yield, multiplicity, shape, and
-event-record workflow, which remains provisional in LowMC 0.1.0.
+real-photon event-record workflow. The separate dielectron afterburner is
+described in [the usage guide](../docs/USAGE.md#dielectron-event-record-output).

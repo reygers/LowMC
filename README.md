@@ -23,6 +23,7 @@ Currently implemented:
 - HepMC3 no-recoil dielectron event-record output
 - Pythia8 adapter diagnostics
 - direct charged-particle example
+- optional Python and Julia interfaces for weighted photons and dielectrons
 
 Still under validation:
 
