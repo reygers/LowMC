@@ -1,3 +1,4 @@
+#include "validateInput.h"
 #include "lowmc/AdapterSupport.h"
 #include "lowmc/Dielectron.h"
 #include "lowmc/WeightedEventGenerator.h"
@@ -26,29 +27,7 @@ FourComponents components(const lowmc::FourVector& p) {
     return {p.E, p.px, p.py, p.pz};
 }
 
-void validateInput(
-    const std::vector<lowmc::ChargedParticle>& particles,
-    int samples,
-    bool requireBalancedCharge = true) {
-    if (samples <= 0) {
-        throw std::invalid_argument("samples must be positive");
-    }
-    double signedCharge = 0.0;
-    for (const auto& particle : particles) {
-        const auto& p = particle.momentum;
-        const double spatialMomentum = std::hypot(p.px, p.py, p.pz);
-        if (!std::isfinite(particle.charge) || !std::isfinite(p.E) ||
-            !std::isfinite(spatialMomentum) || p.E <= 0.0 ||
-            spatialMomentum > p.E * (1.0 + 1.0e-12)) {
-            throw std::invalid_argument("invalid charged particle energy, momentum, or charge");
-        }
-        signedCharge += particle.charge * lowmc::signValue(particle.inOutSign);
-    }
-    if (!std::isfinite(signedCharge) ||
-        (requireBalancedCharge && std::abs(signedCharge) > 1.0e-12)) {
-        throw std::invalid_argument("incoming and outgoing charges must balance");
-    }
-}
+using lowmc::bindings::validateInput;
 
 std::vector<lowmc::ChargedParticle> selectPythiaParticles(
     const std::vector<PythiaCandidate>& rows) {

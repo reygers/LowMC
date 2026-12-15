@@ -9,6 +9,7 @@ option(LOWMC_ENABLE_HEPMC3 "Build the optional HepMC3 adapter target" OFF)
 option(LOWMC_ENABLE_PYTHIA8 "Build the optional Pythia8 adapter target" OFF)
 option(LOWMC_ENABLE_PHOTOS "Build the optional PHOTOS HepMC3 benchmark" OFF)
 option(LOWMC_ENABLE_PYTHON "Build the optional Python bindings" OFF)
+option(LOWMC_ENABLE_JULIA "Build the shared library for the Julia examples" OFF)
 
 set(PHOTOS_ROOT "" CACHE PATH "PHOTOS installation prefix")
 
@@ -78,6 +79,13 @@ if(LOWMC_ENABLE_PYTHIA8)
 endif()
 
 include(cmake/LowMCTargets.cmake)
+
+if(LOWMC_ENABLE_JULIA)
+    set_property(TARGET lowmc_core PROPERTY POSITION_INDEPENDENT_CODE ON)
+    add_library(lowmc_julia SHARED bindings/julia/sampling.cpp)
+    target_link_libraries(lowmc_julia PRIVATE lowmc_core)
+    set_target_properties(lowmc_julia PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+endif()
 
 if(LOWMC_ENABLE_PYTHON)
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)

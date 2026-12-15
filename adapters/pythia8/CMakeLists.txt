@@ -54,6 +54,15 @@ target_link_libraries(lowmc_pythia8_adapter
         ${CMAKE_DL_LIBS}
 )
 
+if(LOWMC_ENABLE_JULIA)
+    set_property(TARGET lowmc_pythia8_adapter PROPERTY POSITION_INDEPENDENT_CODE ON)
+    add_library(lowmc_julia_pythia8 SHARED ../../bindings/julia/pythia8.cpp)
+    target_link_libraries(lowmc_julia_pythia8 PRIVATE lowmc_pythia8_adapter)
+    target_compile_definitions(lowmc_julia_pythia8 PRIVATE
+        LOWMC_PYTHIA8_XMLDOC="${LOWMC_PYTHIA8_XMLDOC_DIR}")
+    set_target_properties(lowmc_julia_pythia8 PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+endif()
+
 if(APPLE)
     set_target_properties(lowmc_pythia8_adapter PROPERTIES
         INSTALL_RPATH ${LOWMC_PYTHIA8_LIBRARY_DIR}

@@ -87,6 +87,9 @@ The optional `lowmc` module returns weighted photon and dielectron samples as
 NumPy arrays and accepts events from the PYTHIA 8 Python wrapper.
 [Python installation and examples](docs/PYTHON.md)
 
+The [Julia examples](examples/README.md#running-the-julia-examples) cover
+weighted dielectrons, PYTHIA 8 radiation, and the HepMC3 afterburner.
+
 ## Basic Usage
 
 The most stable interface is the direct core workflow:
