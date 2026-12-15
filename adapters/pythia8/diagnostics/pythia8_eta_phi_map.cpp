@@ -23,6 +23,7 @@ constexpr double Pi = 3.14159265358979323846;
 struct Options {
     std::string gridPath;
     std::string particlesPath;
+    std::string proposalPath;
     int seed = 12345;
     double eCM = 13000.0;
     double kT = 0.02;
@@ -47,7 +48,8 @@ void printUsage(std::ostream& out, const char* program) {
         << "  --eta-min X       Minimum eta (default: -3)\n"
         << "  --eta-max X       Maximum eta (default: 3)\n"
         << "  --eta-bins N      Number of eta grid points (default: 241)\n"
-        << "  --phi-bins N      Number of phi grid points (default: 321)\n";
+        << "  --phi-bins N      Number of phi grid points (default: 321)\n"
+        << "  --proposal-csv FILE  Also save the tuned weighted-photon proposal cells\n";
 }
 
 std::string nextValue(int& index, int argc, char** argv, const std::string& option) {
@@ -78,6 +80,8 @@ Options parseOptions(int argc, char** argv) {
             options.eCM = std::stod(nextValue(index, argc, argv, option));
         } else if (option == "--kt") {
             options.kT = std::stod(nextValue(index, argc, argv, option));
+        } else if (option == "--proposal-csv") {
+            options.proposalPath = nextValue(index, argc, argv, option);
         } else if (option == "--eta-min") {
             options.etaMin = std::stod(nextValue(index, argc, argv, option));
         } else if (option == "--eta-max") {
@@ -105,6 +109,26 @@ lowmc::FourVector photonMomentum(double kT, double eta, double phi) {
         kT * std::sin(phi),
         kT * std::sinh(eta),
     };
+}
+
+void writeProposal(const Options& options, const lowmc::LowCurrent& current) {
+    // At fixed kT the angular grid needs only the requested angular bounds.
+    const lowmc::PhotonPhaseSpace phaseSpace{
+        0.5 * options.kT, 2.0 * options.kT,
+        options.etaMin, options.etaMax, options.phiMin, options.phiMax,
+    };
+    const auto proposal = lowmc::makeGridAdaptiveEtaPhiProposal(
+        current, phaseSpace, options.kT, lowmc::tunedMassGridAdaptiveEtaPhiConfig());
+    std::ofstream output(options.proposalPath);
+    output << "eta_min,eta_max,phi_min,phi_max\n" << std::setprecision(17);
+    for (const auto& cell : proposal.cells) {
+        output << cell.etaMin << ',' << cell.etaMax << ','
+               << cell.phiMin << ',' << cell.phiMax << '\n';
+    }
+    output.close();
+    if (!output) {
+        throw std::runtime_error("could not write proposal output: " + options.proposalPath);
+    }
 }
 
 double pseudorapidity(const lowmc::FourVector& momentum) {
@@ -183,6 +207,10 @@ int main(int argc, char** argv) {
                       << wrappedPhi(particle.momentum) << ','
                       << particle.momentum.pt() << ','
                       << particle.charge << ",outgoing\n";
+        }
+
+        if (!options.proposalPath.empty()) {
+            writeProposal(options, current);
         }
 
         std::cout << "seed=" << options.seed
