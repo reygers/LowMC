@@ -112,7 +112,7 @@ std::vector<AdapterParticleCandidate> collectAdapterParticleCandidates(
     const HepMC3::Units::MomentumUnit momentumUnit = event.momentum_unit();
 
     for (const HepMC3::ConstGenParticlePtr& beam : event.beams()) {
-        if (!beam) {
+        if (!beam || !beam->attribute_as_string("LowMC:dielectron_mode").empty()) {
             continue;
         }
         beamParticles.push_back(beam.get());
@@ -131,7 +131,8 @@ std::vector<AdapterParticleCandidate> collectAdapterParticleCandidates(
         if (!particle || containsParticlePointer(beamParticles, particle.get())) {
             continue;
         }
-        if (particle->status() != 1 || particle->end_vertex()) {
+        if (particle->status() != 1 || particle->end_vertex() ||
+            !particle->attribute_as_string("LowMC:dielectron_mode").empty()) {
             continue;
         }
 
@@ -221,6 +222,69 @@ HepMC3LowPhotonOutputResult appendUnweightedLowPhotons(
 
     result.photonsAdded = sampleIndex;
     return result;
+}
+
+void appendLowDielectrons(
+    HepMC3::GenEvent& event,
+    const DielectronEventRecordSample& sample) {
+    if (!event.attribute_as_string("LowMC:dielectron_mode").empty()) {
+        throw std::invalid_argument("HepMC3 event already processed for LowMC dielectrons");
+    }
+    if (!std::isfinite(sample.enhancementFactor) || sample.enhancementFactor < 1.0) {
+        throw std::invalid_argument("invalid LowMC dielectron enhancement factor");
+    }
+
+    const auto momentumUnit = event.momentum_unit();
+    HepMC3::GenVertexPtr collision;
+    for (const auto& beam : event.beams()) {
+        if (beam->status() != 4) {
+            continue;
+        }
+        auto end = beam->end_vertex();
+        if (!end || (collision && end != collision)) {
+            collision.reset();
+            break;
+        }
+        collision = end;
+    }
+
+    const bool enhanced = sample.enhancementFactor != 1.0;
+    const std::string mode = enhanced ? "enhanced" : "unweighted";
+    const std::string model = sample.virtualCurrentModel == VirtualCurrentModel::LichardEq2_8
+        ? "lichard-eq-2.8" : "leading-low";
+    addStringAttribute(event, "LowMC:dielectron_mode", mode);
+    addStringAttribute(event, "LowMC:dielectron_model", model);
+    addDoubleAttribute(event, "LowMC:dielectron_enhancement_factor", sample.enhancementFactor);
+
+    for (const auto& pair : sample.pairs) {
+        auto electron = std::make_shared<HepMC3::GenParticle>(
+            toHepMC3Momentum(pair.electron, momentumUnit), 11, 1);
+        auto positron = std::make_shared<HepMC3::GenParticle>(
+            toHepMC3Momentum(pair.positron, momentumUnit), -11, 1);
+        auto parent = std::make_shared<HepMC3::GenParticle>(
+            electron->momentum() + positron->momentum(), 22, 2);
+        auto conversion = std::make_shared<HepMC3::GenVertex>(
+            collision ? collision->position() : event.event_pos());
+        if (collision) {
+            collision->add_particle_out(parent);
+        } else {
+            event.add_particle(parent);
+        }
+        conversion->add_particle_in(parent);
+        conversion->add_particle_out(electron);
+        conversion->add_particle_out(positron);
+        event.add_vertex(conversion);
+
+        for (const auto& particle : {parent, electron, positron}) {
+            addStringAttribute(*particle, "LowMC:origin", "afterburner");
+            addStringAttribute(*particle, "LowMC:model", model);
+            addStringAttribute(*particle, "LowMC:recoil", "none");
+            addStringAttribute(*particle, "LowMC:dielectron_mode", mode);
+            if (enhanced) {
+                addDoubleAttribute(*particle, "LowMC:weight", 1.0 / sample.enhancementFactor);
+            }
+        }
+    }
 }
 
 }  // namespace lowmc::hepmc3

@@ -95,6 +95,29 @@ struct WeightedDielectronGenerationResult {
     ChargeConservationDiagnostic chargeConservation;
 };
 
+struct DielectronEventRecordConfig {
+    DielectronPhaseSpace phaseSpace;
+    VirtualCurrentModel virtualCurrentModel = VirtualCurrentModel::LeadingLow;
+    std::uint64_t seed = 12345;
+    double enhancementFactor = 1.0;
+    int maxProposals = 1000000;
+};
+
+struct DielectronEventRecordSample {
+    std::vector<Dielectron> pairs;
+    VirtualCurrentModel virtualCurrentModel = VirtualCurrentModel::LeadingLow;
+    double enhancementFactor = 1.0;
+    double proposalMean = 0.0;
+    int proposals = 0;
+};
+
+// Poisson thinning gives a physical pair count at enhancementFactor == 1.
+// For an enhanced sample, each pair carries weight 1 / enhancementFactor.
+// Throws if the current cannot be bounded or if the proposal budget is exceeded.
+[[nodiscard]] DielectronEventRecordSample sampleDielectronEventRecord(
+    const LowCurrent& current,
+    const DielectronEventRecordConfig& config);
+
 [[nodiscard]] DielectronPhaseSpaceValidation validateDielectronPhaseSpace(
     const DielectronPhaseSpace& phaseSpace,
     double electronMass = ElectronMassGeV);

@@ -325,12 +325,23 @@ elseif(MSVC)
     target_compile_options(lowmc_hepmc3_charge_conserving_no_lowmc_output_tests PRIVATE /W4)
 endif()
 
+add_executable(lowmc_hepmc3_dielectron_afterburner
+    diagnostics/hepmc3_dielectron_afterburner.cpp
+)
+target_link_libraries(lowmc_hepmc3_dielectron_afterburner PRIVATE lowmc_hepmc3_adapter)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(lowmc_hepmc3_dielectron_afterburner PRIVATE -Wall -Wextra -pedantic)
+elseif(MSVC)
+    target_compile_options(lowmc_hepmc3_dielectron_afterburner PRIVATE /W4)
+endif()
+
 install(
     TARGETS
         lowmc_hepmc3_adapter_diagnostic
         lowmc_hepmc3_selected_particle_text
         lowmc_hepmc3_weighted_photon_diagnostic
         lowmc_hepmc3_afterburner_diagnostic
+        lowmc_hepmc3_dielectron_afterburner
         lowmc_hepmc3_output_summary_diagnostic
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
@@ -358,9 +369,34 @@ set_target_properties(
     lowmc_hepmc3_selected_particle_text
     lowmc_hepmc3_weighted_photon_diagnostic
     lowmc_hepmc3_afterburner_diagnostic
+    lowmc_hepmc3_dielectron_afterburner
     lowmc_hepmc3_output_summary_diagnostic
     PROPERTIES
         INSTALL_RPATH_USE_LINK_PATH TRUE
+)
+
+add_test(
+    NAME lowmc_hepmc3_dielectron_afterburner_fixture
+    COMMAND lowmc_hepmc3_dielectron_afterburner
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/charge_conserving_event.hepmc3
+        ${CMAKE_CURRENT_BINARY_DIR}/dielectron_afterburner_fixture.hepmc3
+        --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1
+        --current lichard --enhancement-factor 10000000
+)
+set_tests_properties(lowmc_hepmc3_dielectron_afterburner_fixture PROPERTIES
+    PASS_REGULAR_EXPRESSION "events=1 pairs=[1-9][0-9]* proposals="
+)
+
+add_test(
+    NAME lowmc_hepmc3_dielectron_afterburner_rejects_proposal_budget
+    COMMAND lowmc_hepmc3_dielectron_afterburner
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/charge_conserving_event.hepmc3
+        ${CMAKE_CURRENT_BINARY_DIR}/dielectron_afterburner_failed.hepmc3
+        --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1
+        --current lichard --enhancement-factor 2000000 --max-proposals 1
+)
+set_tests_properties(lowmc_hepmc3_dielectron_afterburner_rejects_proposal_budget PROPERTIES
+    WILL_FAIL TRUE
 )
 
 add_test(

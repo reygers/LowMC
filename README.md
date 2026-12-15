@@ -20,6 +20,7 @@ Currently implemented:
 - weighted soft-dielectron sampling through virtual photons and Kroll--Wada conversion
 - fixed- and full-phase-space diagnostics
 - HepMC3 adapter and provisional afterburner diagnostic
+- HepMC3 no-recoil dielectron event-record output
 - Pythia8 adapter diagnostics
 - direct charged-particle example
 
@@ -104,7 +105,7 @@ selected charged particles
 For stored event records, the optional HepMC3 layer can select charged
 particles and run the same core. A provisional HepMC3 afterburner diagnostic can
 also write output files containing the original event record plus generated Low
-photons.
+photons. The dielectron afterburner writes prompt electron–positron pairs.
 
 See [docs/USAGE.md](docs/USAGE.md) and
 [docs/API_EXAMPLE.md](docs/API_EXAMPLE.md) for concrete examples.
