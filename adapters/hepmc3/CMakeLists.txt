@@ -1188,6 +1188,18 @@ if(Python3_Interpreter_FOUND)
                 "aggregate cases=4 events=8 .* requested_photons="
     )
 
+    set(lowmc_example_parity_args)
+    if(LOWMC_ENABLE_JULIA AND LOWMC_JULIA_EXECUTABLE)
+        list(APPEND lowmc_example_parity_args --julia ${LOWMC_JULIA_EXECUTABLE})
+    endif()
+    add_test(
+        NAME lowmc_example_hepmc3_interface_parity
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test_afterburner_interface.py
+            --tool-dir $<TARGET_FILE_DIR:lowmc_hepmc3_afterburner_diagnostic>
+            ${lowmc_example_parity_args}
+    )
+
     add_test(
         NAME lowmc_example_hepmc3_afterburner_help
         COMMAND ${Python3_EXECUTABLE}

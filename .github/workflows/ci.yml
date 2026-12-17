@@ -50,6 +50,9 @@ jobs:
       - name: Build the matching C++ example
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target lowmc_example_weighted_dielectrons --parallel 2
+          cmake --build build --target lowmc_example_weighted_dielectrons lowmc_interface_reference --parallel 2
       - name: Test the installed package and compare with C++
         run: python tests/test_python_interface.py --cpp-example build/lowmc_example_weighted_dielectrons
+
+      - name: Compare sampling and yield integration with C++
+        run: python tests/test_interface_parity.py build/lowmc_interface_reference

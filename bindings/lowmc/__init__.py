@@ -1,8 +1,18 @@
-"""Weighted Low photon and dielectron sampling from Python."""
+"""Low photon and dielectron sampling and real-photon yield integration."""
 
-from ._core import ChargedParticle, _select_pythia_particles, sample_dielectrons, sample_photons
+from ._core import (
+    ChargedParticle,
+    GridConfig,
+    _select_pythia_particles,
+    integrate_photon_yield,
+    sample_dielectrons,
+    sample_photons,
+)
 
-__all__ = ["ChargedParticle", "from_pythia", "sample_dielectrons", "sample_photons"]
+__all__ = [
+    "ChargedParticle", "GridConfig", "from_pythia", "integrate_photon_yield",
+    "sample_dielectrons", "sample_photons",
+]
 
 
 def from_pythia(event):

@@ -199,7 +199,7 @@ python3 examples/advanced/hepmc3_afterburner.py \
   --output-dir build/hepmc3_example
 ```
 
-The script reads the fixture, writes a new HepMC3 output file under the chosen
+The script reads the fixture (or the file supplied by `--input`), writes a new HepMC3 output file under the chosen
 output directory, and then runs the output-summary diagnostic on that file. For
 installed tools, pass the installed `bin/` directory as `--tool-dir`. The
 example uses the afterburner's `--atomic-output` mode by default, because it is
@@ -227,6 +227,11 @@ python3 hepmc3_afterburner.py --output-dir example-output
 
 The installed example uses the installed `bin/` tools from the same prefix by
 default and writes output only to the selected output directory.
+Both language examples pass photon kinematic bounds, multiplicity and shape
+seeds, enhancement, failure policy, and atomic-output options to the
+compiled tool. They process all input events by default unless
+`--max-events` requests a photon-mode limit.
+See the [PYTHIA to HepMC3 example](../examples/advanced/hepmc3_afterburner.md#processing-generated-pythia-8-events).
 
 Run on a HepMC3 ASCII input file:
 

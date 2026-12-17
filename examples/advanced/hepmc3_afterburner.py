@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import subprocess
 import sys
@@ -64,11 +65,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--current", choices=("leading-low", "lichard"), default="leading-low",
                         help="dielectron current (default: leading-low)")
     parser.add_argument("--seed", type=int, default=12345, help="dielectron random seed")
+    parser.add_argument("--max-proposals", type=int, default=1000000,
+                        help="dielectron proposal budget per event")
+    parser.add_argument("--kt-min", type=float, default=0.002)
+    parser.add_argument("--kt-max", type=float, default=0.2)
+    parser.add_argument("--eta-min", type=float, default=-5.0)
+    parser.add_argument("--eta-max", type=float, default=5.0)
+    parser.add_argument("--phi-min", type=float, default=0.0)
+    parser.add_argument("--phi-max", type=float, default=2 * math.pi)
+    parser.add_argument("--failure-policy", choices=("fail", "skip"), default="fail")
+    parser.add_argument("--max-events", type=int, help="limit photon-mode input events")
     parser.add_argument("--multiplicity-seed", type=int, default=2)
     parser.add_argument("--shape-seed", type=int, default=67890)
     parser.add_argument("--min-shape-trials", type=int, default=1000)
     parser.add_argument("--shape-trials-per-photon", type=int, default=200)
-    parser.add_argument(
+    atomic = parser.add_mutually_exclusive_group()
+    atomic.add_argument("--atomic-output", action="store_false", dest="no_atomic_output",
+                        help="publish photon output only after success (default)")
+    atomic.add_argument(
         "--no-atomic-output",
         action="store_true",
         help=(
@@ -76,9 +90,13 @@ def parse_args() -> argparse.Namespace:
             "the example default --atomic-output mode"
         ),
     )
+    parser.set_defaults(no_atomic_output=False)
     args = parser.parse_args()
-    if args.mode == "dielectrons" and args.no_atomic_output:
-        parser.error("dielectron output always uses atomic publication")
+    if args.mode == "dielectrons":
+        if args.no_atomic_output:
+            parser.error("dielectron output always uses atomic publication")
+        if args.failure_policy != "fail" or args.max_events is not None:
+            parser.error("failure-policy skip and max-events are photon-mode options")
     if args.enhancement_factor is None:
         args.enhancement_factor = 10.0 if args.mode == "photons" else 1e7
     return args
@@ -130,6 +148,7 @@ def main() -> int:
             "--current", args.current,
             "--enhancement-factor", str(args.enhancement_factor),
             "--seed", str(args.seed),
+            "--max-proposals", str(args.max_proposals),
         ]
         print("running_afterburner=1")
         print(run_command(command), end="")
@@ -139,8 +158,6 @@ def main() -> int:
     require_file(summary, "summary executable")
     afterburner_command = [
         str(afterburner),
-        "--max-events",
-        "1",
         "--multiplicity-seed",
         str(args.multiplicity_seed),
         "--shape-seed",
@@ -151,9 +168,15 @@ def main() -> int:
         str(args.shape_trials_per_photon),
         "--enhancement-factor",
         f"{args.enhancement_factor:.17g}",
+        "--kt-min", str(args.kt_min), "--kt-max", str(args.kt_max),
+        "--eta-min", str(args.eta_min), "--eta-max", str(args.eta_max),
+        "--phi-min", str(args.phi_min), "--phi-max", str(args.phi_max),
+        "--failure-policy", args.failure_policy,
         str(args.input),
         str(output_path),
     ]
+    if args.max_events is not None:
+        afterburner_command[1:1] = ["--max-events", str(args.max_events)]
     if not args.no_atomic_output:
         afterburner_command.insert(1, "--atomic-output")
     summary_command = [str(summary), str(output_path)]

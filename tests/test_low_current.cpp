@@ -1737,6 +1737,30 @@ void testFactorizedAdaptiveEventYieldMatchesAdaptiveReference() {
         "factorized adaptive yield should match log-kT adaptive reference");
 }
 
+void testPhotonEnergyWindow() {
+    // When each angular slice contains the whole energy window, the
+    // logarithmic energy integral equals the logarithmic kT integral.
+    const std::vector<lowmc::ChargedParticle> particles{
+        {{2.0, 1.0, 0.0, 0.0}, +1.0, lowmc::InOutSign::Outgoing},
+        {{2.0, -1.0, 0.0, 0.0}, -1.0, lowmc::InOutSign::Outgoing},
+    };
+    const lowmc::PhotonPhaseSpace bounds{0.002, 0.2, -1.0, 1.0, 0.0, 6.0};
+    auto referenceBounds = bounds;
+    referenceBounds.kTMin = 0.02;
+    referenceBounds.kTMax = 0.1;
+    lowmc::AdaptiveEventYieldIntegrationConfig config;
+    config.logKTBins = 6;
+    const auto reference = lowmc::estimateFactorizedAdaptiveEventYield(particles, referenceBounds, config);
+    config.energyWindow = std::array<double, 2>{0.02, 0.1};
+    const auto cut = lowmc::estimateAdaptiveEventYield(particles, bounds, config);
+    requireNear(cut.lambdaEvent, reference.lambdaEvent, 1e-12,
+                "energy-window integral should give the corresponding logarithmic interval");
+    config.energyWindow = std::array<double, 2>{1.0, 2.0};
+    const auto empty = lowmc::estimateAdaptiveEventYield(particles, bounds, config);
+    require(empty.lambdaEvent == 0.0 && std::string(empty.status) == "ok",
+            "disjoint energy window should give a valid zero yield");
+}
+
 void estimateAdaptiveEventYieldWithInvalidConfig() {
     lowmc::AdaptiveEventYieldIntegrationConfig config;
     config.logKTBins = 0;
@@ -3412,6 +3436,7 @@ int main() {
     testAdaptiveEventYieldEstimateIsPositiveAndReportsCells();
     testFactorizedAdaptiveEventYieldMatchesAdaptiveReference();
     testAdaptiveEventYieldRejectsInvalidInputs();
+    testPhotonEnergyWindow();
     testPhotonMultiplicityUsesPoissonMeanAndOversamplingWeight();
     testPhotonMultiplicityRejectsInvalidInputs();
     testParticleSelectionConfigDefaultsMatchAdapterContract();

@@ -15,6 +15,9 @@ default.
 | `basic/generate_weighted_dielectrons.cpp` | Generate weighted virtual photons and polarization-aware electron-positron decays | `lowmc_example_weighted_dielectrons` |
 | `basic/generate_weighted_dielectrons.py` | Run the same weighted-dielectron example in Python | [Python interface](../docs/PYTHON.md) |
 | [`basic/generate_weighted_dielectrons.jl`](basic/generate_weighted_dielectrons.jl) | Run the same weighted-dielectron example in Julia | [Julia build instructions](#running-the-julia-examples) |
+| `basic/integrate_photon_yield.cpp` | Integrate the expected photon yield, including an energy window | `lowmc_example_photon_yield` |
+| [`basic/integrate_photon_yield.py`](basic/integrate_photon_yield.py) | Run the same yield integration in Python | Python interface |
+| [`basic/integrate_photon_yield.jl`](basic/integrate_photon_yield.jl) | Run the same yield integration in Julia | Julia interface |
 | `basic/sample_event_multiplicity.cpp` | Integrate `lambda_event` and make one physical Poisson multiplicity draw | `lowmc_example_event_multiplicity` |
 
 ## Advanced
@@ -44,11 +47,29 @@ libraries, CMake, and a C++17 compiler.
 cmake -S . -B build-julia -DCMAKE_BUILD_TYPE=Release -DLOWMC_ENABLE_JULIA=ON
 cmake --build build-julia --target lowmc_julia
 LOWMC_BUILD_DIR=build-julia julia examples/basic/generate_weighted_dielectrons.jl
+LOWMC_BUILD_DIR=build-julia julia examples/basic/integrate_photon_yield.jl
 ```
 
 The samplers accept charged legs with momenta in GeV in `(E, px, py, pz)`
 order. Output matrices are `4 × samples`, with one four-vector per Julia
 column. Use the returned weights directly in per-event histograms.
+Both samplers accept `oversampling_factor` and return `samples * oversampling_factor`
+weighted entries. For pairs set `proposal="auto"`, `"logarithmic"`, or
+`"uniform-squared"`. The photon sampler and integrator accept a `GridConfig`
+with the same keyword fields and defaults as Python.
+
+For example, after loading `LowMC.jl` and constructing `legs`:
+
+```julia
+result = integrate_photon_yield(legs; kt=(0.002, 0.2), eta=(-5, 5),
+                                 grid=GridConfig(refinement_levels=7))
+energy_result = integrate_photon_yield(legs; kt=(0.002, 0.2), eta=(-5, 5),
+    method="adaptive", energy=(0.02, 0.1), log_kt_bins=16)
+println(result.lambda_L, " ", result.delta_L, " ", result.status)
+```
+
+The factorized and unfactorized methods, output fields, defaults, and
+`model="haissinski"` option match the [Python yield interface](../docs/PYTHON.md#integrating-the-expected-real-photon-yield).
 
 With a C++ PYTHIA 8 installation and `pythia8-config` on your path:
 
@@ -82,10 +103,11 @@ and writes to `lowmc-hepmc3-example-output/`.
 1. `evaluate_low_current.cpp`
 2. `generate_weighted_photons.cpp`
 3. `generate_weighted_dielectrons.cpp`
-4. `sample_event_multiplicity.cpp`
-5. `shape_unweighting.cpp`
-6. `hepmc3_afterburner.py`
-7. `pythia8_weighted_photons.cpp`
+4. `integrate_photon_yield.cpp`
+5. `sample_event_multiplicity.cpp`
+6. `shape_unweighting.cpp`
+7. `hepmc3_afterburner.py`
+8. `pythia8_weighted_photons.cpp`
 
 The examples use fixed, visible configurations and intentionally avoid general
 command-line parsing, CSV scans, plotting, and tuning. Programs for those tasks

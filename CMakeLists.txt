@@ -78,6 +78,10 @@ if(LOWMC_ENABLE_PYTHIA8)
     endif()
 endif()
 
+if(LOWMC_ENABLE_JULIA)
+    find_program(LOWMC_JULIA_EXECUTABLE NAMES julia)
+endif()
+
 include(cmake/LowMCTargets.cmake)
 
 if(LOWMC_ENABLE_JULIA)
@@ -85,6 +89,14 @@ if(LOWMC_ENABLE_JULIA)
     add_library(lowmc_julia SHARED bindings/julia/sampling.cpp)
     target_link_libraries(lowmc_julia PRIVATE lowmc_core)
     set_target_properties(lowmc_julia PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    if(LOWMC_JULIA_EXECUTABLE)
+        add_test(NAME lowmc_julia_interface_parity
+            COMMAND ${CMAKE_COMMAND} -E env LOWMC_BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                ${LOWMC_JULIA_EXECUTABLE} --startup-file=no
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_julia_interface.jl
+                $<TARGET_FILE:lowmc_interface_reference>)
+    endif()
+
 endif()
 
 if(LOWMC_ENABLE_PYTHON)

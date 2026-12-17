@@ -1,6 +1,8 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "lowmc/ChargedParticle.h"
@@ -21,6 +23,9 @@ struct AdaptiveEventYieldIntegrationConfig {
     int etaSubBins = 2;
     int phiSubBins = 2;
     GridAdaptiveEtaPhiProposalConfig gridConfig = tunedMassGridAdaptiveEtaPhiConfig();
+    // Optional photon-energy bounds in the input frame, in GeV.
+    // Only the unfactorized integrator accepts this non-product region.
+    std::optional<std::array<double, 2>> energyWindow = std::nullopt;
 };
 
 struct EventYieldEstimate {

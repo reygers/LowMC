@@ -27,6 +27,13 @@ void validateAdaptiveIntegrationConfig(const AdaptiveEventYieldIntegrationConfig
         throw std::invalid_argument("adaptive event-yield integration bins must be positive");
     }
     validateGridAdaptiveEtaPhiProposalConfig(config.gridConfig);
+    if (config.energyWindow) {
+        const auto& bounds = *config.energyWindow;
+        if (!std::isfinite(bounds[0]) || !std::isfinite(bounds[1]) ||
+            bounds[0] < 0.0 || bounds[1] <= bounds[0]) {
+            throw std::invalid_argument("invalid photon energy window");
+        }
+    }
 }
 
 double midpointIntegral(
@@ -92,9 +99,30 @@ double adaptiveIntegral(
                 for (int phiIndex = 0; phiIndex < config.phiSubBins; ++phiIndex) {
                     const double phi =
                         cell.phiMin + (static_cast<double>(phiIndex) + 0.5) * dPhi;
-                    const FourVector photon = photonMomentumFromKTEtaPhi(kT, eta, phi);
+                    double localKT = kT;
+                    double localJacobian = measureJacobian;
+                    if (config.energyWindow) {
+                        // E_gamma = kT cosh(eta). Integrate the intersection
+                        // at this angular midpoint, avoiding a discontinuous
+                        // acceptance indicator on the logarithmic kT grid.
+                        const double coshEta = std::cosh(eta);
+                        const double lower = std::max(
+                            phaseSpace.kTMin, (*config.energyWindow)[0] / coshEta);
+                        const double upper = std::min(
+                            phaseSpace.kTMax, (*config.energyWindow)[1] / coshEta);
+                        if (!(upper > lower)) {
+                            continue;
+                        }
+                        const double interval = std::log(upper / lower);
+                        const double u = (static_cast<double>(iKT) + 0.5) /
+                            static_cast<double>(config.logKTBins);
+                        localKT = std::exp(std::log(lower) + u * interval);
+                        localJacobian = localKT * localKT *
+                            interval / (logKTMax - logKTMin);
+                    }
+                    const FourVector photon = photonMomentumFromKTEtaPhi(localKT, eta, phi);
                     sum += lowPhotonDensity(current, photon, alpha) *
-                           measureJacobian * dEta * dPhi;
+                           localJacobian * dEta * dPhi;
                     ++evaluations;
                 }
             }
@@ -261,6 +289,9 @@ EventYieldEstimate estimateFactorizedAdaptiveEventYield(
         throw std::invalid_argument("invalid photon phase space");
     }
     validateAdaptiveIntegrationConfig(config);
+    if (config.energyWindow) {
+        throw std::invalid_argument("photon energy window requires unfactorized integration");
+    }
     if (!std::isfinite(alpha) || alpha <= 0.0) {
         throw std::invalid_argument("fine-structure constant must be positive and finite");
     }

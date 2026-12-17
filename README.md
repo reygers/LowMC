@@ -78,7 +78,7 @@ cmake --build build-pythia8
 
 ## Examples
 
-The repository contains a seven-example learning path under
+The repository contains an eight-example learning path under
 [examples/](examples/README.md). Descriptive filenames are grouped into
 `basic/` core examples and `advanced/` shape-unweighting, HepMC3, and Pythia8
 examples. The basic executables are built by default; optional examples are
@@ -86,11 +86,13 @@ enabled with their corresponding adapters.
 
 For Python analysis, run `python -m pip install .` from a source checkout.
 The optional `lowmc` module returns weighted photon and dielectron samples as
-NumPy arrays and accepts events from the PYTHIA 8 Python wrapper.
+NumPy arrays, integrates real-photon event yields, and accepts events from the
+PYTHIA 8 Python wrapper.
 [Python installation and examples](docs/PYTHON.md)
 
 The [Julia examples](examples/README.md#running-the-julia-examples) cover
-weighted dielectrons, PYTHIA 8 radiation, and the HepMC3 afterburner.
+weighted sampling, real-photon yield integration, PYTHIA 8 radiation, and both
+HepMC3 afterburners.
 
 ## Basic Usage
 

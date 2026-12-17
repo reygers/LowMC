@@ -52,13 +52,64 @@ dielectron current is `leading-low`. The dielectron sampler uses a proposal
 uniform in squared mass and squared pair transverse momentum when the
 `qt` range starts at zero, and a logarithmic proposal otherwise.
 
+Both samplers accept `oversampling_factor=F` (a positive integer). The
+returned arrays then contain `samples * F` entries, with the factor
+`1/F` already included in the histogram weights. The photon sampler also
+accepts a `grid=lowmc.GridConfig(...)`. For dielectrons, `proposal="logarithmic"`
+or `proposal="uniform-squared"` explicitly selects the kinematic proposal;
+the default `proposal="auto"` retains the selection based on the lower
+pair-transverse-momentum bound described above.
+
 Samples and weights are returned as NumPy arrays. `photons["photons"]`,
 `dielectrons["electrons"]`, and `dielectrons["positrons"]` each have shape
-`(samples, 4)` in the same four-vector convention. The two daughter rows at
+`(samples * F, 4)` in the same four-vector convention (with `F=1` by default). The two daughter rows at
 each index form one pair. Both samplers return a `weights` array. Use these
 weights directly when filling a histogram. Their sum estimates the yield
 per input event in the sampled window. Apply the corresponding generator
 event weight separately when aggregating events.
+
+## Integrating the expected real-photon yield
+
+Call `integrate_photon_yield` once for each selected charged event.
+
+```python
+grid = lowmc.GridConfig(refinement_levels=7)
+result = lowmc.integrate_photon_yield(
+    legs, kt=(0.002, 0.2), eta=(-5, 5), grid=grid,
+)
+print(result["lambda_L"], result["delta_L"], result["status"])
+
+# An energy window makes the kT acceptance depend on pseudorapidity.
+energy_result = lowmc.integrate_photon_yield(
+    legs, kt=(0.002, 0.2), eta=(-5, 5), grid=grid,
+    method="adaptive", energy=(0.02, 0.1), log_kt_bins=16,
+)
+```
+
+The default `method="factorized"` analytically integrates the logarithmic
+transverse-momentum spectrum in a product region and uses adaptive angular
+quadrature. `method="adaptive"` uses logarithmic kT bins and accepts optional
+photon-energy bounds in GeV. In that case the integrator intersects the energy
+window with the kT range at each angular quadrature point. Both accept
+`phi=(min, max)` (radians) and `model="covariant-low"` or `"haissinski"`.
+General detector selections can be applied to weighted four-vectors.
+
+The result includes `lambda_L` (the expected number per event),
+`lambda_L_minus_1` (coarser estimate), `delta_L` (relative difference),
+`absolute_difference`, `status` (`"ok"` or `"invalid"`), `method`,
+`evaluations`, `grid_cells`, `log_kt_bins`, `net_charge` and
+`charge_conserved`. The refined calculation uses one kT bin in factorized
+mode and the configured number in adaptive mode. The coarse adaptive estimate
+also halves the log-kT bin count. The difference is a convergence diagnostic.
+Use `status` and `delta_L` to decide whether to refine the grid for an analysis.
+
+Both yield methods use the C++ defaults `log_kt_bins=24`,
+`eta_sub_bins=2`, `phi_sub_bins=2`. `GridConfig` defaults to
+`eta_bins=32`, `phi_bins=32`, `refinement_levels=3`, `refine_fraction=0.1`,
+`uniform_fraction=0.1`, `refinement_score="target-mass"`,
+`variance_probe_bins=3`. Set `refinement_score="variance"` for the
+variance-based alternative. The [yield example](../examples/basic/integrate_photon_yield.py)
+demonstrates the two integrations on a transverse pion dipole.
 
 ## Using the PYTHIA 8 Python wrapper
 

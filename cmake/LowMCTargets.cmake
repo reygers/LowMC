@@ -48,6 +48,10 @@ endif()
 
 add_test(NAME lowmc_core_tests COMMAND lowmc_core_tests)
 
+add_executable(lowmc_interface_reference tests/interface_reference.cpp)
+target_link_libraries(lowmc_interface_reference PRIVATE lowmc_core)
+
+
 add_executable(lowmc_rho_dielectron_validation
     diagnostics/rho_dielectron_validation.cpp
 )
@@ -1007,6 +1011,10 @@ lowmc_add_core_example(
     examples/basic/generate_weighted_dielectrons.cpp
 )
 lowmc_add_core_example(
+    lowmc_example_photon_yield
+    examples/basic/integrate_photon_yield.cpp
+)
+lowmc_add_core_example(
     lowmc_example_event_multiplicity
     examples/basic/sample_event_multiplicity.cpp
 )
@@ -1032,6 +1040,8 @@ set_tests_properties(
     lowmc_example_weighted_dielectrons
     PROPERTIES PASS_REGULAR_EXPRESSION "weighted_dielectrons=1000"
 )
+
+add_test(NAME lowmc_example_photon_yield COMMAND lowmc_example_photon_yield)
 
 add_test(NAME lowmc_example_event_multiplicity COMMAND lowmc_example_event_multiplicity)
 set_tests_properties(
