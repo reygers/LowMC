@@ -331,7 +331,7 @@ The bounded jet/electron variations are also complete, using `200` accepted
 events for each original seed. Relative to the matching LUCLUS subset, the
 direct rate changes by `+3.22%` for JADE and `+10.82%` for Durham at
 `ycut = 0.01`. JADE passes the intended few-percent check; Durham does not.
-Normalized pT and angular shapes move by only about `0.6-1.0%` in L1
+Normalized pT and angular shapes move by only about `0.011-0.020` in L1
 distance, so the Durham discrepancy is predominantly an accepted-jet and
 per-jet-normalization effect. Disabling the truth-level electron veto raises
 the weighted LowMC rate by `10.50%`; deterministic quadrature is unreliable
@@ -362,7 +362,7 @@ Table 4 use `pT < 80 MeV`, whereas Figure 4 presents the general-selection
 distributions through `pT = 0.4 GeV`; the two projections must remain
 explicitly distinct. In the nominal block, the angular direct result is
 `0.0305835 +/- 0.000345 photons/jet`, `3.4%` below the digitized DELPHI sum,
-and LowMC/direct is `1.00474`. The normalized-shape L1 distance is `4.29%`,
+and LowMC/direct is `1.00474`. The normalized-shape L1 distance is `0.08580`,
 but the direct/DELPHI ratio has a systematic angular slope from about `1.24`
 to `0.80`. The separately retained `pT < 80 MeV` theta projection reproduces
 the primary pT integral and is not compared with Figure 4b. Since the paper

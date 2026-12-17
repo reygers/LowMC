@@ -1295,9 +1295,9 @@ subset has `600` events, `1525` accepted jets, and weighted LowMC rate
 `0.0174565 photons/jet`. Durham has `1265` accepted jets and rate
 `0.0193359`; its direct rate is `10.82%` above LUCLUS. JADE has `1415`
 accepted jets and rate `0.0179980`; its direct rate is `3.22%` above LUCLUS.
-The normalized pT-shape L1 distances from LUCLUS are `0.00971` for Durham and
-`0.00553` for JADE; the corresponding angular distances are `0.01019` and
-`0.00675`. Thus JADE satisfies the intended few-percent variation, while
+The normalized pT-shape L1 distances from LUCLUS are `0.01942` for Durham and
+`0.01106` for JADE; the corresponding angular distances are `0.02038` and
+`0.01350`. Thus JADE satisfies the intended few-percent variation, while
 Durham does not, despite only small normalized-shape changes.
 
 The no-electron-veto LUCLUS sample has `1659` accepted jets and weighted
@@ -1355,7 +1355,7 @@ For the same `20`-event pilot, the direct angular integral is
 `0.035581 +/- 0.00266 photons/jet`, LowMC/direct is `1.00708`, and the
 digitized DELPHI sum is `0.031663 photons/jet`. The `12.4%` normalization
 offset matches the Table 4 offset, and the normalized angular shapes have L1
-distance `0.0313`. A separate high-resolution three-event convergence check
+distance `0.06269`. A separate high-resolution three-event convergence check
 gives angular `LowMC/direct = 0.99892`. The angular comparison is therefore
 implemented as a secondary shape/normalization check; it is not assigned a
 chi-square gate without published angular uncertainties. A separately
@@ -1365,7 +1365,7 @@ primary pT benchmark; it is not compared with the Figure 4b markers.
 In the nominal `1500`-event block, the Figure 4b direct angular integral is
 `0.0305835 +/- 0.000345 photons/jet`, compared with the digitized DELPHI sum
 `0.0316626`; direct/DELPHI is `0.96592`, LowMC/direct is `1.00474`, and the
-normalized-shape L1 distance is `0.0429`. The much smaller event errors reveal
+normalized-shape L1 distance is `0.08580`. The much smaller event errors reveal
 a systematic direct/DELPHI slope, from about `1.24` in the smallest-angle
 region to about `0.80` near `0.4 rad`. With no published angular covariance,
 this remains a secondary diagnostic difference to follow through the bounded

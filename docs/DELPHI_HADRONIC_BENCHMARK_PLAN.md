@@ -231,11 +231,11 @@ weighted LowMC sampling   0.0358333 photons / jet
 LowMC / direct            1.00708
 DELPHI Figure 4b sum      0.0316626 photons / jet (digitized)
 direct / DELPHI           1.12376
-normalized-shape L1       0.0313
+normalized-shape L1       0.06269
 ```
 
 The angular normalization offset is therefore essentially the same as the
-Table 4 offset, while the normalized shapes differ by only `3.1%` in L1
+Table 4 offset, while the normalized shapes differ by `0.06269` in L1
 distance. The last two angular bins have large event fluctuations in this
 small sample and should not be interpreted separately.
 
@@ -331,7 +331,7 @@ weighted LowMC sampling   0.03072840 photons / jet
 LowMC / direct            1.004739
 DELPHI Figure 4b sum      0.03166265 photons / jet (digitized)
 direct / DELPHI           0.965916
-normalized-shape L1       0.042899
+normalized-shape L1       0.085799
 ```
 
 The integrated normalization is close, but the direct/DELPHI ratio changes
@@ -398,7 +398,8 @@ diagonal chi2/ndf         12.082/10
 
 The six-seed Figure 4b projection is also stable: its direct integral is
 `0.0306705 +/- 0.000244 photons/jet`, LowMC/direct is `1.00381`,
-direct/DELPHI is `0.96867`, and the normalized-shape L1 distance is `0.04139`.
+direct/DELPHI is `0.96867`, and the normalized-shape L1 distance is `0.08279`
+(the sum of absolute differences of normalized bin fractions, with range 0–2).
 
 The bounded `600`-event variations give:
 
@@ -413,8 +414,8 @@ For the two jet-algorithm comparisons, the direct ratios to the bounded
 LUCLUS baseline are `1.1082` for Durham and `1.0322` for JADE. JADE therefore
 meets the intended few-percent check, while Durham does not. The normalized
 shape changes are much smaller than the rate changes: the pT L1 distances
-from LUCLUS are `0.00971` and `0.00553`, and the angular L1 distances are
-`0.01019` and `0.00675`, for Durham and JADE respectively. The principal
+from LUCLUS are `0.01942` and `0.01106`, and the angular L1 distances are
+`0.02038` and `0.01350`, for Durham and JADE respectively. The principal
 difference is thus the accepted-jet count and per-jet normalization, not a
 large deformation of the photon spectra.
 
@@ -445,13 +446,13 @@ smearing to otherwise identical events and gives:
 
 | added mean displacement | pT direct / DELPHI | pT diagonal chi2 / 10 | theta direct / DELPHI | theta shape L1 |
 |---:|---:|---:|---:|---:|
-| `0 mrad` | 1.0284 | 1.223 | 0.9829 | 0.0352 |
-| `10 mrad` | 1.0268 | 1.046 | 0.9824 | 0.0415 |
-| `20 mrad` | 1.0212 | 2.988 | 0.9756 | 0.0449 |
-| `30 mrad` | 1.0117 | 7.915 | 0.9696 | 0.0565 |
-| `40 mrad` | 0.9983 | 15.374 | 0.9687 | 0.0675 |
-| `45 mrad` | 0.9901 | 19.885 | 0.9678 | 0.0729 |
-| `50 mrad` | 0.9813 | 24.696 | 0.9669 | 0.0774 |
+| `0 mrad` | 1.0284 | 1.223 | 0.9829 | 0.0705 |
+| `10 mrad` | 1.0268 | 1.046 | 0.9824 | 0.0829 |
+| `20 mrad` | 1.0212 | 2.988 | 0.9756 | 0.0897 |
+| `30 mrad` | 1.0117 | 7.915 | 0.9696 | 0.1131 |
+| `40 mrad` | 0.9983 | 15.374 | 0.9687 | 0.1350 |
+| `45 mrad` | 0.9901 | 19.885 | 0.9678 | 0.1457 |
+| `50 mrad` | 0.9813 | 24.696 | 0.9669 | 0.1548 |
 
 The plausible residual smearing has a modest effect and does not remove the
 visible angular-shape difference. Adding the full quoted DELPHI displacement

@@ -819,7 +819,8 @@ def main():
             float(row["bremsstrahlung_per_jet"])
             for row in theta_reference
         )
-        theta_shape_l1 = 0.5 * sum(
+        # L1 distance between the unit-normalized bin probabilities (range 0–2).
+        theta_shape_l1 = sum(
             abs(
                 row["direct_shape_fraction"]
                 - row["delphi_digitized_shape_fraction"]
