@@ -184,6 +184,7 @@ This currently installs the provisional diagnostic names into `bin/`:
 - `lowmc_hepmc3_selected_particle_text`
 - `lowmc_hepmc3_weighted_photon_diagnostic`
 - `lowmc_hepmc3_afterburner_diagnostic`
+- `lowmc_hepmc3_dielectron_afterburner`
 - `lowmc_hepmc3_output_summary_diagnostic`
 
 Stable shorter aliases should wait until the HepMC3 output contract and
@@ -213,6 +214,7 @@ also provide a self-contained HepMC3 example directory:
 <prefix>/share/lowmc/examples/hepmc3/
   README.md
   hepmc3_afterburner.py
+  hepmc3_afterburner.jl
   charge_conserving_event.hepmc3
 ```
 
@@ -329,6 +331,25 @@ cmake --build build-hepmc3 --target lowmc_hepmc3_dielectron_afterburner
 build-hepmc3/adapters/hepmc3/lowmc_hepmc3_dielectron_afterburner input.hepmc3 output.hepmc3 \
     --mass 0.15 0.60 --qt 0 1.0 --rapidity -0.8 0.8 --current lichard
 ```
+
+From a source checkout, the Python and Julia examples can also invoke this
+executable on the bundled fixture:
+
+```sh
+LOWMC_BUILD_DIR=build-hepmc3 python3 examples/advanced/hepmc3_afterburner.py \
+  --mode dielectrons --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1 \
+  --current lichard --enhancement-factor 10000000
+LOWMC_BUILD_DIR=build-hepmc3 julia examples/advanced/hepmc3_afterburner.jl \
+  --mode dielectrons --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1 \
+  --current lichard --enhancement-factor 10000000
+```
+
+These example commands use a large count enhancement to obtain pairs in the
+small fixture. Set `--enhancement-factor 1` for the physical rate. The
+examples call the compiled HepMC3 tools and work without the Python or Julia
+sampling bindings. After installation, run the scripts from the example
+directory with the same radiation options, without `LOWMC_BUILD_DIR`.
+See [the example guide](../examples/advanced/hepmc3_afterburner.md).
 
 The default current is `leading-low`. Use `--current lichard` for Lichard
 Eq. (2.8). The sampler needs a bound on the current over the entire window.

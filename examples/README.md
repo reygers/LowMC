@@ -24,11 +24,11 @@ These examples introduce shape unweighting or optional event interfaces.
 | Example | Main idea | Requirement |
 |---|---|---|
 | `advanced/shape_unweighting.cpp` | Generate unweighted Low-shape candidates and inspect the envelope diagnostics | Core only |
-| `advanced/hepmc3_afterburner.py` | Run the provisional HepMC3 afterburner and summarize its output | `LOWMC_ENABLE_HEPMC3=ON` |
+| `advanced/hepmc3_afterburner.py` | Run either HepMC3 afterburner from Python | `LOWMC_ENABLE_HEPMC3=ON` |
 | `advanced/pythia8_weighted_photons.cpp` | Select a generated Pythia event in memory and generate weighted Low photons | `LOWMC_ENABLE_PYTHIA8=ON` |
 | `advanced/pythia8_weighted_radiation.py` | Fill weighted photon and dielectron histograms from generated events | Python interface and PYTHIA 8 Python wrapper |
 | [`advanced/pythia8_weighted_radiation.jl`](advanced/pythia8_weighted_radiation.jl) | Fill weighted photon and dielectron histograms from generated events in Julia | Julia interface and C++ PYTHIA 8 adapter |
-| [`advanced/hepmc3_afterburner.jl`](advanced/hepmc3_afterburner.jl) | Run the HepMC3 afterburner and summarize its output from Julia | HepMC3 command-line tools |
+| [`advanced/hepmc3_afterburner.jl`](advanced/hepmc3_afterburner.jl) | Run either HepMC3 afterburner from Julia | HepMC3 command-line tools |
 
 The optional Pythia build also provides
 `lowmc_pythia8_alice_dielectron_benchmark`. It generates 13 TeV
@@ -62,8 +62,12 @@ With HepMC3 installed:
 
 ```sh
 cmake -S . -B build-julia -DLOWMC_ENABLE_HEPMC3=ON
-cmake --build build-julia --target lowmc_hepmc3_afterburner_diagnostic lowmc_hepmc3_output_summary_diagnostic
+cmake --build build-julia --target lowmc_hepmc3_afterburner_diagnostic \
+  lowmc_hepmc3_output_summary_diagnostic lowmc_hepmc3_dielectron_afterburner
 LOWMC_BUILD_DIR=build-julia julia examples/advanced/hepmc3_afterburner.jl
+LOWMC_BUILD_DIR=build-julia julia examples/advanced/hepmc3_afterburner.jl \
+  --mode dielectrons --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1 \
+  --current lichard --enhancement-factor 10000000
 ```
 
 If needed, specify the dependency locations with
@@ -90,5 +94,8 @@ belong under `diagnostics/` or `scripts/`.
 The shape-unweighting example returns candidates distributed according to the
 Low-photon shape. It does not sample the physical event multiplicity. The
 HepMC3 example demonstrates the composed yield, multiplicity, shape, and
-real-photon event-record workflow. The separate dielectron afterburner is
-described in [the usage guide](../docs/USAGE.md#dielectron-event-record-output).
+real-photon event-record workflow and dielectron generation by Poisson thinning.
+Both the Python and Julia versions accept `--mode dielectrons`, pair kinematic
+bounds, the current, and an enhancement factor. See the
+[afterburner example guide](advanced/hepmc3_afterburner.md) for the corresponding
+commands in both languages and the output weight convention.

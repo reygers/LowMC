@@ -349,6 +349,7 @@ install(
 install(
     PROGRAMS
         ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/advanced/hepmc3_afterburner.py
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/advanced/hepmc3_afterburner.jl
     DESTINATION ${CMAKE_INSTALL_DATADIR}/lowmc/examples/hepmc3
 )
 
@@ -1210,6 +1211,20 @@ if(Python3_Interpreter_FOUND)
     )
 
     add_test(
+        NAME lowmc_example_hepmc3_dielectron_afterburner_smoke
+        COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/../../examples/advanced/hepmc3_afterburner.py
+                --tool-dir $<TARGET_FILE_DIR:lowmc_hepmc3_dielectron_afterburner>
+                --output-dir ${CMAKE_CURRENT_BINARY_DIR}/dielectron_quickstart
+                --mode dielectrons --mass 0.01 0.15 --qt 0 0.2 --rapidity -1 1
+                --current lichard --enhancement-factor 10000000
+    )
+    set_tests_properties(
+        lowmc_example_hepmc3_dielectron_afterburner_smoke
+        PROPERTIES PASS_REGULAR_EXPRESSION "events=1 pairs=[1-9][0-9]* proposals="
+    )
+
+    add_test(
         NAME lowmc_example_hepmc3_installed_examples
         COMMAND ${CMAKE_COMMAND}
                 --install ${CMAKE_BINARY_DIR}
@@ -1228,5 +1243,19 @@ if(Python3_Interpreter_FOUND)
             DEPENDS lowmc_example_hepmc3_installed_examples
             PASS_REGULAR_EXPRESSION
                 "atomic_output=1.*event_index=0 lowmc_photons=4 photon_mode=enhanced enhancement_factor=10 photon_weight_sum=0.4 photon_weight_attributes=4 event_metadata=1"
+    )
+
+    add_test(
+        NAME lowmc_example_hepmc3_installed_dielectron_afterburner
+        COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_BINARY_DIR}/installed_examples_prefix/${CMAKE_INSTALL_DATADIR}/lowmc/examples/hepmc3/hepmc3_afterburner.py
+                --output-dir ${CMAKE_CURRENT_BINARY_DIR}/installed_examples_dielectron_quickstart
+                --mode dielectrons
+    )
+    set_tests_properties(
+        lowmc_example_hepmc3_installed_dielectron_afterburner
+        PROPERTIES
+            DEPENDS lowmc_example_hepmc3_installed_examples
+            PASS_REGULAR_EXPRESSION "events=1 pairs=[1-9][0-9]* proposals="
     )
 endif()

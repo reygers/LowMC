@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,14 +12,25 @@ from pathlib import Path
 
 def default_tool_dir() -> Path:
     script = Path(__file__).resolve()
-    # <prefix>/share/lowmc/examples/hepmc3/hepmc3_afterburner.py
-    return script.parents[4] / "bin"
+    if (script.parent / "charge_conserving_event.hepmc3").is_file():
+        # <prefix>/share/lowmc/examples/hepmc3/hepmc3_afterburner.py
+        return script.parents[4] / "bin"
+    build_dir = Path(os.environ.get("LOWMC_BUILD_DIR", script.parents[2] / "build"))
+    return build_dir / "adapters" / "hepmc3"
 
 
 def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
+    script = Path(__file__).resolve()
+    fixture = script.parent / "charge_conserving_event.hepmc3"
+    if not fixture.is_file():
+        fixture = (script.parents[2] / "adapters/hepmc3/tests/fixtures"
+                   / "charge_conserving_event.hepmc3")
     parser = argparse.ArgumentParser(
         description="Run the LowMC HepMC3 afterburner example."
+    )
+    parser.add_argument(
+        "--mode", choices=("photons", "dielectrons"), default="photons",
+        help="radiation to append (default: photons)",
     )
     parser.add_argument(
         "--tool-dir",
@@ -29,7 +41,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--input",
         type=Path,
-        default=script_dir / "charge_conserving_event.hepmc3",
+        default=fixture,
         help="read-only HepMC3 fixture or input file",
     )
     parser.add_argument(
@@ -41,9 +53,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--enhancement-factor",
         type=float,
-        default=10.0,
-        help="LowMC photon enhancement factor for the example run",
+        help="example count enhancement (default: 10 for photons, 1e7 for dielectrons)",
     )
+    parser.add_argument("--mass", type=float, nargs=2, default=(0.01, 0.15),
+                        metavar=("MIN", "MAX"), help="dielectron mass window in GeV")
+    parser.add_argument("--qt", type=float, nargs=2, default=(0.0, 0.2),
+                        metavar=("MIN", "MAX"), help="dielectron transverse-momentum window in GeV")
+    parser.add_argument("--rapidity", type=float, nargs=2, default=(-1.0, 1.0),
+                        metavar=("MIN", "MAX"), help="dielectron rapidity window")
+    parser.add_argument("--current", choices=("leading-low", "lichard"), default="leading-low",
+                        help="dielectron current (default: leading-low)")
+    parser.add_argument("--seed", type=int, default=12345, help="dielectron random seed")
     parser.add_argument("--multiplicity-seed", type=int, default=2)
     parser.add_argument("--shape-seed", type=int, default=67890)
     parser.add_argument("--min-shape-trials", type=int, default=1000)
@@ -56,7 +76,12 @@ def parse_args() -> argparse.Namespace:
             "the example default --atomic-output mode"
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.mode == "dielectrons" and args.no_atomic_output:
+        parser.error("dielectron output always uses atomic publication")
+    if args.enhancement_factor is None:
+        args.enhancement_factor = 10.0 if args.mode == "photons" else 1e7
+    return args
 
 
 def run_command(command: list[str]) -> str:
@@ -79,15 +104,39 @@ def require_file(path: Path, description: str) -> None:
 
 def main() -> int:
     args = parse_args()
-    afterburner = args.tool_dir / "lowmc_hepmc3_afterburner_diagnostic"
-    summary = args.tool_dir / "lowmc_hepmc3_output_summary_diagnostic"
-    output_path = args.output_dir / "charge_conserving_with_lowmc.hepmc3"
-
-    require_file(afterburner, "afterburner executable")
-    require_file(summary, "summary executable")
     require_file(args.input, "input HepMC3 file")
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    if args.mode == "dielectrons":
+        afterburner = args.tool_dir / "lowmc_hepmc3_dielectron_afterburner"
+        output_path = args.output_dir / "charge_conserving_with_lowmc_dielectrons.hepmc3"
+    else:
+        afterburner = args.tool_dir / "lowmc_hepmc3_afterburner_diagnostic"
+        output_path = args.output_dir / "charge_conserving_with_lowmc.hepmc3"
+    require_file(afterburner, "afterburner executable")
+    if output_path.exists() and output_path.samefile(args.input):
+        raise ValueError("the output must differ from the input HepMC3 file")
 
+    print(f"tool_dir={args.tool_dir}")
+    print(f"input={args.input}")
+    print(f"output={output_path}")
+    print(f"mode={args.mode}")
+
+    if args.mode == "dielectrons":
+        command = [
+            str(afterburner), str(args.input), str(output_path),
+            "--mass", *(str(value) for value in args.mass),
+            "--qt", *(str(value) for value in args.qt),
+            "--rapidity", *(str(value) for value in args.rapidity),
+            "--current", args.current,
+            "--enhancement-factor", str(args.enhancement_factor),
+            "--seed", str(args.seed),
+        ]
+        print("running_afterburner=1")
+        print(run_command(command), end="")
+        return 0
+
+    summary = args.tool_dir / "lowmc_hepmc3_output_summary_diagnostic"
+    require_file(summary, "summary executable")
     afterburner_command = [
         str(afterburner),
         "--max-events",
@@ -109,9 +158,6 @@ def main() -> int:
         afterburner_command.insert(1, "--atomic-output")
     summary_command = [str(summary), str(output_path)]
 
-    print(f"tool_dir={args.tool_dir}")
-    print(f"input={args.input}")
-    print(f"output={output_path}")
     print(f"atomic_output={0 if args.no_atomic_output else 1}")
     print("running_afterburner=1")
     afterburner_output = run_command(afterburner_command)

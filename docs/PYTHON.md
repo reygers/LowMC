@@ -74,3 +74,11 @@ histogram and a dielectron mass histogram. It works with the `pythia8` module
 from PYTHIA or the [`pythia8mc` package](https://pypi.org/project/pythia8mc/)
 where wheels are available. Run it with
 `python examples/advanced/pythia8_weighted_radiation.py`.
+
+## Adding radiation to HepMC3 event records
+
+With the optional HepMC3 C++ tools built or installed, the
+[afterburner example](../examples/advanced/hepmc3_afterburner.md) calls the
+compiled photon or dielectron afterburner from Python. Use `--mode dielectrons`
+for pair output and specify the desired kinematic window and current. This
+file-based workflow also accepts PYTHIA 8 events exported to HepMC3.
