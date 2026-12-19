@@ -197,9 +197,10 @@ returns weighted photon sample records. Each record retains the `Photon`, the
 sampled `k_T`, `eta`, `phi`, and the full proposal density `q_mu`; the result
 also contains a convenience `photons` vector, a weight summary,
 charge-conservation diagnostic, and the grid-build `k_T`. The number of
-samples, integer `oversamplingFactor`, and random seed are explicit inputs.
-Oversampling returns more weighted samples and scales each photon weight down
-by the same factor, preserving the expected event contribution for histograms.
+samples and random seed are explicit inputs. The earlier weighted-mode
+oversampling option was removed in release candidate 3; increasing the sample
+count and normalizing the importance weights by that count gives the same
+event contribution and precision.
 This deliberately does not include HepMC3, Pythia, recoil, unweighting, or
 particle-selection policy. The
 `lowmc_weighted_event_example` diagnostic exercises this API on the two-pion
@@ -1458,7 +1459,7 @@ charged count, selected outgoing charged count, ignored neutral candidates,
 rejected charged candidates, signed charge sum, and ordinary charge sum. It
 also compares weighted photon summaries after the selection diagnostics match.
 Both paths call `generateWeightedPhotons(...)` with the same phase space, tuned
-grid configuration, sample count, oversampling factor, and photon seed. The
+grid configuration, sample count, and photon seed. The
 diagnostic intentionally does not compare particle ordering, because
 Pythia-to-HepMC3 conversion may reorder event-record entries; the checked
 contract is selected-particle diagnostics plus weighted-summary agreement.

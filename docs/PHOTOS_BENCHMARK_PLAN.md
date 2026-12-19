@@ -99,12 +99,12 @@ input Born decay. The comparison must distinguish:
 - the PHOTOS generation cutoff
 - the common analysis acceptance
 - LowMC's integrated event yield `lambda_event`
-- any LowMC enhancement or oversampling factor
+- LowMC weighted sample count or event-record multiplicity enhancement factor
 
 The first physical-rate comparison should not use enhanced event output. If
-weighted or oversampled LowMC photons are used for variance reduction, their
-weights must be applied explicitly and the unweighted PHOTOS denominator must
-remain the number of input Born decays.
+weighted LowMC photons are used for variance reduction, their importance
+weights must be divided by the weighted sample count. The unweighted PHOTOS
+denominator remains the number of input Born decays.
 
 ## Observables
 

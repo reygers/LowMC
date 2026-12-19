@@ -278,13 +278,11 @@ basic diagnostics. HepMC/Pythia record interpretation, particle-selection
 policy, recoil, unweighting, and multiple-photon semantics remain outside this
 minimal API.
 
-The event-level API also supports an integer `oversamplingFactor` for weighted
-histogramming. The returned sample count is
-`samples * oversamplingFactor`, and each returned photon weight is divided by
-`oversamplingFactor`. This increases histogram statistics without changing the
-expected event contribution. It is a weighted-analysis convenience, not a
-physical enhancement of the Low photon yield and not a production HepMC3
-unweighting convention.
+The event-level weighted API returns exactly `samples` entries and their raw
+importance weights. The event contribution to a histogram is estimated by
+summing the corresponding weights divided by `samples`. Increasing the sample
+count improves sampling precision. Python and Julia return weights already
+divided by the sample count.
 
 A first unweighting diagnostic now probes whether weighted samples can be
 converted into unweighted photon candidates by accept/reject sampling. It uses
@@ -775,8 +773,8 @@ input HepMC3 event
 ```
 
 The current weighted sampler provides unbiased weighted samples from the Low
-distribution. These samples are suitable for histograms, especially with
-`oversamplingFactor`, but they are not yet ordinary event-record photons.
+distribution. These samples are suitable for histograms when normalized by
+the sample count.
 
 To turn the weighted proposal samples into unweighted photon directions and
 momenta, LowMC needs an envelope for the importance weight

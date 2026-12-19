@@ -378,25 +378,15 @@ WeightedDielectronGenerationResult generateWeightedDielectrons(
     if (config.samples < 0) {
         throw std::invalid_argument("dielectron sample count must be non-negative");
     }
-    if (config.oversamplingFactor <= 0) {
-        throw std::invalid_argument("dielectron oversampling factor must be positive");
-    }
-    if (config.samples > 0 &&
-        config.samples > std::numeric_limits<int>::max() / config.oversamplingFactor) {
-        throw std::invalid_argument("dielectron oversampled sample count is too large");
-    }
-
-    const int totalSamples = config.samples * config.oversamplingFactor;
-    const double inverseOversampling = 1.0 / static_cast<double>(config.oversamplingFactor);
     const LowCurrent current(selectedParticles);
     WeightedDielectronGenerationResult result;
     result.chargeConservation = current.chargeConservation();
-    result.samples.reserve(static_cast<std::size_t>(totalSamples));
+    result.samples.reserve(static_cast<std::size_t>(config.samples));
 
     std::mt19937_64 rng(config.seed);
     std::vector<double> weights;
-    weights.reserve(static_cast<std::size_t>(totalSamples));
-    for (int index = 0; index < totalSamples; ++index) {
+    weights.reserve(static_cast<std::size_t>(config.samples));
+    for (int index = 0; index < config.samples; ++index) {
         auto unit = [&rng]() { return std::generate_canonical<double, 53>(rng); };
         const double unitMass = unit();
         const double unitQT = unit();
@@ -433,7 +423,6 @@ WeightedDielectronGenerationResult generateWeightedDielectrons(
                 alpha,
                 config.virtualCurrentModel);
         }
-        sample.dielectron.weight *= inverseOversampling;
         weights.push_back(sample.dielectron.weight);
         result.samples.push_back(sample);
     }

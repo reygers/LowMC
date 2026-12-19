@@ -52,11 +52,10 @@ std::vector<lowmc::ChargedParticle> selectPythiaParticles(
 py::dict samplePhotons(
     const std::vector<lowmc::ChargedParticle>& particles,
     Bounds kt, Bounds eta, int samples, std::uint64_t seed, Bounds phi,
-    const std::string& model, int oversamplingFactor,
+    const std::string& model,
     const lowmc::GridAdaptiveEtaPhiProposalConfig& grid) {
     lowmc::WeightedEventGeneratorConfig config;
     config.realPhotonModel = lowmc::bindings::photonModel(model);
-    config.oversamplingFactor = oversamplingFactor;
     config.gridConfig = grid;
     validateInput(
         particles, samples, config.realPhotonModel == lowmc::RealPhotonIntensityModel::CovariantLow);
@@ -91,14 +90,13 @@ py::dict samplePhotons(
 py::dict sampleDielectrons(
     const std::vector<lowmc::ChargedParticle>& particles,
     Bounds mass, Bounds qt, Bounds rapidity, int samples, std::uint64_t seed,
-    const std::string& current, Bounds phi, int oversamplingFactor,
+    const std::string& current, Bounds phi,
     const std::string& proposal) {
     validateInput(particles, samples);
     lowmc::WeightedDielectronGeneratorConfig config;
     config.phaseSpace = {mass[0], mass[1], qt[0], qt[1], rapidity[0], rapidity[1], phi[0], phi[1]};
     config.samples = samples;
     config.seed = seed;
-    config.oversamplingFactor = oversamplingFactor;
     config.virtualCurrentModel = lowmc::bindings::virtualModel(current);
     config.kinematicProposal = lowmc::bindings::dielectronProposal(proposal, qt[0]);
     const auto generated = [&] {
@@ -211,13 +209,13 @@ PYBIND11_MODULE(_core, module) {
     module.def("sample_photons", &samplePhotons,
         py::arg("particles"), py::kw_only(), py::arg("kt"), py::arg("eta"),
         py::arg("samples"), py::arg("seed"), py::arg("phi") = fullAzimuth,
-        py::arg("model") = "covariant-low", py::arg("oversampling_factor") = 1,
+        py::arg("model") = "covariant-low",
         py::arg("grid") = grid,
         "Sample one event. Return (E, px, py, pz) arrays in GeV and per-event histogram weights.");
     module.def("sample_dielectrons", &sampleDielectrons,
         py::arg("particles"), py::kw_only(), py::arg("mass"), py::arg("qt"), py::arg("rapidity"),
         py::arg("samples"), py::arg("seed"), py::arg("current") = "leading-low",
-        py::arg("phi") = fullAzimuth, py::arg("oversampling_factor") = 1,
+        py::arg("phi") = fullAzimuth,
         py::arg("proposal") = "auto",
         "Sample one event. Return daughter four-vectors in GeV and one histogram weight per pair.");
     const lowmc::AdaptiveEventYieldIntegrationConfig defaults;

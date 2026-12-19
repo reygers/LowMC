@@ -14,7 +14,6 @@ namespace {
 struct Options {
     std::string outputPath = "weighted_event_example.csv";
     int samples = 1000;
-    int oversamplingFactor = 1;
     std::uint64_t seed = 12345;
     double momentum = 100.0;
     double kTMin = 0.002;
@@ -23,7 +22,7 @@ struct Options {
 
 void printUsage(const char* programName) {
     std::cout << "Usage: " << programName
-              << " [output.csv] [--samples n] [--oversampling-factor n] [--seed n]\n"
+              << " [output.csv] [--samples n] [--seed n]\n"
               << "       [--momentum GeV] [--kt-min GeV] [--kt-max GeV]\n"
               << "Generate weighted photons for a two-pion toy event with the event-level API.\n";
 }
@@ -77,11 +76,6 @@ Options parseOptions(int argc, char** argv) {
         }
         if (argument == "--seed") {
             options.seed = parseUInt64(readStringOption(index, argc, argv, argument), argument);
-            continue;
-        }
-        if (argument == "--oversampling-factor") {
-            options.oversamplingFactor =
-                parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
             continue;
         }
         if (argument == "--momentum") {
@@ -146,7 +140,6 @@ int main(int argc, char** argv) {
         options.samples,
         options.seed,
         lowmc::tunedMassGridAdaptiveEtaPhiConfig(),
-        options.oversamplingFactor,
     };
     const lowmc::WeightedEventGenerationResult result =
         lowmc::generateWeightedPhotons(makeBackToBackPions(options.momentum), config);
@@ -180,8 +173,6 @@ int main(int argc, char** argv) {
     }
 
     std::cerr << "samples=" << result.weightSummary.count
-              << " baseSamples=" << options.samples
-              << " oversamplingFactor=" << options.oversamplingFactor
               << " meanWeight=" << result.weightSummary.meanWeight
               << " effectiveSampleSize=" << result.weightSummary.effectiveSampleSize
               << " gridBuildKT=" << result.gridBuildKT

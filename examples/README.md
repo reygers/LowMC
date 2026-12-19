@@ -53,8 +53,8 @@ LOWMC_BUILD_DIR=build-julia julia examples/basic/integrate_photon_yield.jl
 The samplers accept charged legs with momenta in GeV in `(E, px, py, pz)`
 order. Output matrices are `4 × samples`, with one four-vector per Julia
 column. Use the returned weights directly in per-event histograms.
-Both samplers accept `oversampling_factor` and return `samples * oversampling_factor`
-weighted entries. For pairs set `proposal="auto"`, `"logarithmic"`, or
+Both samplers return exactly `samples` weighted entries. For pairs set
+`proposal="auto"`, `"logarithmic"`, or
 `"uniform-squared"`. The photon sampler and integrator accept a `GridConfig`
 with the same keyword fields and defaults as Python.
 

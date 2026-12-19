@@ -31,7 +31,6 @@ int main() {
         },
         1000,
         12345,
-        1,
     };
 
     const lowmc::WeightedDielectronGenerationResult result =

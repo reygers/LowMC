@@ -29,7 +29,7 @@ bounds = (; kt=(.002, .2), eta=(-5, 5), phi=(.1, 6.1))
             @test all(isapprox.(values, only(data[case, mode]); rtol=2e-10, atol=1e-14))
         end
         for (mode, model) in (("photons", "covariant-low"), ("haissinski", "haissinski"))
-            r = sample_photons(legs; bounds..., samples=12, oversampling_factor=3,
+            r = sample_photons(legs; bounds..., samples=36,
                                seed=123, grid, model)
             actual = vcat(r.photons, reshape(r.weights, 1, :))
             @test all(isapprox.(actual, reduce(hcat, data[case, mode]); rtol=1e-11, atol=1e-14))
@@ -37,7 +37,7 @@ bounds = (; kt=(.002, .2), eta=(-5, 5), phi=(.1, 6.1))
         for (current, mode, proposal) in (("leading-low", "leading", "logarithmic"),
                                           ("lichard", "lichard", "uniform-squared"))
             r = sample_dielectrons(legs; mass=(.02,.2), qt=(.01,.2), rapidity=(-1,1),
-                                   phi=(.2,5.9), samples=10, oversampling_factor=2,
+                                   phi=(.2,5.9), samples=20,
                                    seed=234, current, proposal)
             actual = vcat(r.electrons, r.positrons, reshape(r.weights, 1, :))
             @test all(isapprox.(actual, reduce(hcat, data[case, mode]); rtol=1e-11, atol=1e-14))
@@ -47,6 +47,5 @@ bounds = (; kt=(.002, .2), eta=(-5, 5), phi=(.1, 6.1))
     @test !integrate_photon_yield(partial; bounds..., model="haissinski").charge_conserved
     @test_throws ErrorException integrate_photon_yield(partial; bounds...)
     @test_throws ErrorException integrate_photon_yield(partial; bounds..., model="haissinski", energy=(.05,.17))
-    @test_throws ArgumentError sample_photons(partial; bounds..., samples=2, seed=1,
-                                              oversampling_factor=typemax(Cint), model="haissinski")
+    @test_throws ArgumentError sample_photons(partial; bounds..., samples=0, seed=1, model="haissinski")
 end

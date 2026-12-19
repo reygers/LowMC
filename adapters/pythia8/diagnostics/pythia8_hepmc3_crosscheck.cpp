@@ -25,7 +25,6 @@ namespace {
 struct Options {
     int events = 1;
     int samples = 8;
-    int oversamplingFactor = 1;
     int seed = 12345;
     std::uint64_t photonSeed = 12345;
     double eCM = 13000.0;
@@ -51,8 +50,6 @@ void printUsage(std::ostream& os) {
        << "Options:\n"
        << "  --events N   Number of accepted Pythia events to compare\n"
        << "  --samples N  Weighted photon samples per selected event\n"
-       << "  --oversampling-factor N\n"
-       << "               Multiply samples and divide each photon weight by N\n"
        << "  --seed N     Pythia random seed\n"
        << "  --photon-seed N\n"
        << "               Weighted photon random seed\n"
@@ -123,9 +120,6 @@ Options parseOptions(int argc, char** argv) {
             options.events = parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--samples") {
             options.samples = parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
-        } else if (argument == "--oversampling-factor") {
-            options.oversamplingFactor =
-                parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--seed") {
             options.seed = parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--photon-seed") {
@@ -268,7 +262,6 @@ void initializeSoftQCDPythia(Pythia8::Pythia& pythia, const Options& options) {
         options.samples,
         options.photonSeed,
         lowmc::tunedMassGridAdaptiveEtaPhiConfig(),
-        options.oversamplingFactor,
     };
 }
 

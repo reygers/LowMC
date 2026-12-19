@@ -136,12 +136,12 @@ production afterburner command or alias should use atomic output by default.
 The repository afterburner example follows the production-style default and runs
 with atomic output unless `--no-atomic-output` is requested explicitly.
 
-Weighted histogramming outside event-record output may still use an explicit
-integer `oversamplingFactor`. Oversampling multiplies the number of returned
-weighted photon samples and divides each photon weight by the same factor. It
-is a variance-reduction and histogram-smoothing convenience. It should remain
-conceptually distinct from enhanced HepMC3 event samples, even though both use
-the same weight idea.
+Weighted photon and dielectron histogramming uses a single `samples`
+parameter. Increasing it improves sampling precision. C++ histogram weights
+are the importance weights divided by `samples`; the Python and Julia
+interfaces perform this division internally. The redundant weighted-mode
+oversampling option was removed in the 0.2.0 release candidate 3. Enhanced
+HepMC3 event output retains its multiplicity-enhancement factors.
 
 The first unweighting work should remain diagnostic-only. It may use empirical
 per-event envelopes to test accept/reject efficiency and envelope failures, but

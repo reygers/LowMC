@@ -1,4 +1,33 @@
-# LowMC 0.2.0 release candidate 1
+# LowMC 0.2.0 release candidate 3
+
+## Changes since release candidate 2
+
+- Weighted photon and dielectron generation uses a single `samples` setting
+  in C++, Python, and Julia. The previous weighted `oversamplingFactor` /
+  `oversampling_factor` option is removed. To migrate a weighted calculation
+  with `samples=N` and factor `F`, request `samples=N*F` and divide C++ raw
+  importance weights by the new sample count when filling histograms. Python
+  and Julia already return normalized histogram weights. The equivalent
+  configuration gives the same sampled momenta and histogram contributions
+  for the same seed, up to floating-point rounding in the weights.
+- The weighted diagnostic executables likewise accept `--samples` only for
+  the sample count. Rebuild C++ applications and the Julia shared library
+  against the new release candidate because the weighted configurations and
+  the Julia sampling ABI changed.
+- Real-photon and dielectron HepMC3 event-record enhancement factors and
+  diagnostic Poisson multiplicity sampling retain their existing conventions.
+- The weighted-photon example uses named phase-space fields.
+
+## Changes in release candidate 2
+
+- Python and Julia expose weighted sampling, factorized and unfactorized
+  real-photon yield integration, and examples driving both HepMC3 afterburners.
+  The photon integrator supports energy-dependent acceptance and reports
+  coarse/fine estimates and the convergence diagnostic. See the [examples](../examples/README.md).
+- The DELPHI hadronic benchmark uses the full L1 shape distance, consistent
+  with the manuscript.
+
+## Changes in release candidate 1
 
 - The HepMC3 dielectron afterburner writes prompt electron–positron pairs
   without recoil. It supports the strict leading Low and Lichard currents.

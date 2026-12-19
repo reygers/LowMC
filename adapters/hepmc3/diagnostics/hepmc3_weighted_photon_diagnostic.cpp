@@ -20,7 +20,6 @@ struct Options {
     std::string inputPath;
     int maxEvents = 1;
     int samples = 16;
-    int oversamplingFactor = 1;
     std::uint64_t seed = 12345;
     double kTMin = 0.002;
     double kTMax = 0.2;
@@ -39,9 +38,7 @@ void printUsage(std::ostream& out) {
         << "\n"
         << "Options:\n"
         << "  --max-events N   Number of input events to inspect (default: 1)\n"
-        << "  --samples N      Base weighted photon samples per accepted event (default: 16)\n"
-        << "  --oversampling-factor N\n"
-        << "                  Multiply samples and divide each photon weight by N (default: 1)\n"
+        << "  --samples N      Weighted photon samples per accepted event (default: 16)\n"
         << "  --seed N         Random seed (default: 12345)\n"
         << "  --kt-min GeV     Minimum photon k_T (default: 0.002)\n"
         << "  --kt-max GeV     Maximum photon k_T (default: 0.2)\n"
@@ -103,11 +100,6 @@ Options parseOptions(int argc, char** argv) {
         }
         if (argument == "--samples") {
             options.samples =
-                parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
-            continue;
-        }
-        if (argument == "--oversampling-factor") {
-            options.oversamplingFactor =
                 parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
             continue;
         }
@@ -194,9 +186,7 @@ void printGeneratedPhotonDiagnostic(
     int eventIndex,
     HepMC3::Units::MomentumUnit momentumUnit,
     const lowmc::AdapterParticleSelectionResult& selection,
-    const lowmc::WeightedEventGenerationResult& result,
-    int baseSamples,
-    int oversamplingFactor) {
+    const lowmc::WeightedEventGenerationResult& result) {
     const lowmc::WeightSummary& summary = result.weightSummary;
     const double effectiveSampleFraction =
         summary.count > 0
@@ -206,8 +196,6 @@ void printGeneratedPhotonDiagnostic(
     printAdapterDiagnosticPrefix(eventIndex, momentumUnit, selection.diagnostic);
     std::cout << " photon_status=generated"
               << " samples=" << summary.count
-              << " base_samples=" << baseSamples
-              << " oversampling_factor=" << oversamplingFactor
               << " sum_weight=" << summary.sumWeight
               << " mean_weight=" << summary.meanWeight
               << " weight_rms=" << std::sqrt(summary.varianceWeight)
@@ -241,7 +229,6 @@ int main(int argc, char** argv) {
             options.samples,
             options.seed,
             lowmc::tunedMassGridAdaptiveEtaPhiConfig(),
-            options.oversamplingFactor,
         };
 
         int eventsRead = 0;
@@ -263,9 +250,7 @@ int main(int argc, char** argv) {
                     eventsRead,
                     event.momentum_unit(),
                     selection,
-                    result,
-                    options.samples,
-                    options.oversamplingFactor);
+                    result);
             }
 
             ++eventsRead;

@@ -414,11 +414,9 @@ Failure behavior is also settled for the first writer:
 These policies intentionally prefer missing added photons with diagnostics over
 silently writing a biased or ambiguous event.
 
-The weighted generator may use `oversamplingFactor` to produce more weighted
-samples per event for histogramming. This does not change the physical event
-contribution because each photon weight is scaled down by the same factor. This
-weighted diagnostic path remains conceptually distinct from enhanced HepMC3
-event samples, even if both use per-photon weights.
+The weighted generator uses `samples` to set the number of weighted samples
+per event. Normalize each C++ importance weight by that count for histogramming.
+The Python and Julia interfaces return histogram weights directly.
 
 An explicit diagnostic-only writer may later store weighted photon samples in
 HepMC3 for inspection, but such files must be marked unambiguously:
@@ -571,14 +569,14 @@ selection diagnostic remains small and unambiguous. The weighted diagnostic
 supports deterministic toy input, a deliberately non-charge-conserving toy
 input, and generated SoftQCD events. For charge-conserving selected currents it
 calls `generateWeightedPhotons(...)` and reports sample count, base sample
-count, oversampling factor, weight sum, mean weight, weight RMS, ESS, ESS/N,
+count, weight sum, mean weight, weight RMS, ESS, ESS/N,
 and grid-build `k_T`. For non-conserved selected currents it reports
 `photon_status=skipped_nonconserved_charge` and writes no photons.
 
 Representative checked outputs are:
 
 ```text
-event_index=0 mode=toy selected_incoming_charged=2 selected_outgoing_charged=2 ignored_neutral_candidates=1 rejected_charged_candidates=0 signed_charge_sum=0 ordinary_charge_sum=4 photon_status=generated samples=8 base_samples=8 oversampling_factor=1 sum_weight=1.47073 mean_weight=0.183841 weight_rms=0.00589109 effective_sample_size=7.99179 effective_sample_fraction=0.998974 grid_build_kt=0.02
+event_index=0 mode=toy selected_incoming_charged=2 selected_outgoing_charged=2 ignored_neutral_candidates=1 rejected_charged_candidates=0 signed_charge_sum=0 ordinary_charge_sum=4 photon_status=generated samples=8 sum_weight=1.47073 mean_weight=0.183841 weight_rms=0.00589109 effective_sample_size=7.99179 effective_sample_fraction=0.998974 grid_build_kt=0.02
 ```
 
 ```text
@@ -586,7 +584,7 @@ event_index=0 mode=toy-nonconserved selected_incoming_charged=2 selected_outgoin
 ```
 
 ```text
-event_index=0 mode=softqcd selected_incoming_charged=2 selected_outgoing_charged=46 ignored_neutral_candidates=25 rejected_charged_candidates=2 signed_charge_sum=0 ordinary_charge_sum=4 photon_status=generated samples=4 base_samples=4 oversampling_factor=1 sum_weight=3.59379 mean_weight=0.898448 weight_rms=0.0785295 effective_sample_size=3.96967 effective_sample_fraction=0.992418 grid_build_kt=0.02
+event_index=0 mode=softqcd selected_incoming_charged=2 selected_outgoing_charged=46 ignored_neutral_candidates=25 rejected_charged_candidates=2 signed_charge_sum=0 ordinary_charge_sum=4 photon_status=generated samples=4 sum_weight=3.59379 mean_weight=0.898448 weight_rms=0.0785295 effective_sample_size=3.96967 effective_sample_fraction=0.992418 grid_build_kt=0.02
 ```
 
 ### Direct Pythia Open Questions
@@ -636,7 +634,7 @@ event_index=0 status=match direct_selected_incoming_charged=2 hepmc3_selected_in
 The cross-check now also compares weighted photon summaries after verifying
 that the selected-particle diagnostics match. Both paths call
 `generateWeightedPhotons(...)` with the same phase space, tuned grid
-configuration, sample count, oversampling factor, and photon seed. It compares
+configuration, sample count, and photon seed. It compares
 sample count, weight sum, mean weight, weight RMS, ESS, ESS/N, and grid-build
 `k_T` with a tight floating-point tolerance.
 

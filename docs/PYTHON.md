@@ -52,9 +52,8 @@ dielectron current is `leading-low`. The dielectron sampler uses a proposal
 uniform in squared mass and squared pair transverse momentum when the
 `qt` range starts at zero, and a logarithmic proposal otherwise.
 
-Both samplers accept `oversampling_factor=F` (a positive integer). The
-returned arrays then contain `samples * F` entries, with the factor
-`1/F` already included in the histogram weights. The photon sampler also
+Both samplers return exactly `samples` weighted entries. Increase `samples`
+for greater sampling precision. The photon sampler also
 accepts a `grid=lowmc.GridConfig(...)`. For dielectrons, `proposal="logarithmic"`
 or `proposal="uniform-squared"` explicitly selects the kinematic proposal;
 the default `proposal="auto"` retains the selection based on the lower
@@ -62,7 +61,7 @@ pair-transverse-momentum bound described above.
 
 Samples and weights are returned as NumPy arrays. `photons["photons"]`,
 `dielectrons["electrons"]`, and `dielectrons["positrons"]` each have shape
-`(samples * F, 4)` in the same four-vector convention (with `F=1` by default). The two daughter rows at
+`(samples, 4)` in the same four-vector convention. The two daughter rows at
 each index form one pair. Both samplers return a `weights` array. Use these
 weights directly when filling a histogram. Their sum estimates the yield
 per input event in the sampled window. Apply the corresponding generator

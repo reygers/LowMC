@@ -1,7 +1,6 @@
 #include "lowmc/WeightedEventGenerator.h"
 
 #include <cmath>
-#include <limits>
 #include <random>
 #include <stdexcept>
 
@@ -19,27 +18,16 @@ WeightedEventGenerationResult generateWeightedPhotons(
     if (config.samples < 0) {
         throw std::invalid_argument("weighted event generator sample count must be non-negative");
     }
-    if (config.oversamplingFactor <= 0) {
-        throw std::invalid_argument("weighted event generator oversampling factor must be positive");
-    }
-    if (config.samples > 0 &&
-        config.samples > std::numeric_limits<int>::max() / config.oversamplingFactor) {
-        throw std::invalid_argument("weighted event generator oversampled sample count is too large");
-    }
     validateGridAdaptiveEtaPhiProposalConfig(config.gridConfig);
-
-    const int totalSamples = config.samples * config.oversamplingFactor;
-    const double inverseOversamplingFactor =
-        1.0 / static_cast<double>(config.oversamplingFactor);
 
     const LowCurrent current(selectedParticles, config.realPhotonModel);
     WeightedEventGenerationResult result;
     result.chargeConservation = current.chargeConservation();
     result.gridBuildKT = std::sqrt(config.phaseSpace.kTMin * config.phaseSpace.kTMax);
-    result.samples.reserve(static_cast<std::size_t>(totalSamples));
-    result.photons.reserve(static_cast<std::size_t>(totalSamples));
+    result.samples.reserve(static_cast<std::size_t>(config.samples));
+    result.photons.reserve(static_cast<std::size_t>(config.samples));
 
-    if (totalSamples == 0) {
+    if (config.samples == 0) {
         result.weightSummary = summarizePhotons(result.photons);
         return result;
     }
@@ -52,7 +40,7 @@ WeightedEventGenerationResult generateWeightedPhotons(
             config.gridConfig);
 
     std::mt19937_64 rng(config.seed);
-    for (int index = 0; index < totalSamples; ++index) {
+    for (int index = 0; index < config.samples; ++index) {
         const double unitKT = std::generate_canonical<double, 53>(rng);
         const double unitEta = std::generate_canonical<double, 53>(rng);
         const double unitPhi = std::generate_canonical<double, 53>(rng);
@@ -70,8 +58,7 @@ WeightedEventGenerationResult generateWeightedPhotons(
                 unitEta,
                 unitPhi,
                 alpha);
-        Photon photon = sample.weightedPhoton.photon;
-        photon.weight *= inverseOversamplingFactor;
+        const Photon& photon = sample.weightedPhoton.photon;
         result.samples.push_back(WeightedEventPhotonSample{
             photon,
             sample.kTProposal.kT,

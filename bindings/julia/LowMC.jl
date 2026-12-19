@@ -59,29 +59,27 @@ function check_status(status, message)
     end
 end
 
-function sample_count(samples::Integer, oversampling_factor::Integer)
+function sample_count(samples::Integer)
     1 <= samples <= typemax(Cint) || throw(ArgumentError("samples must be a positive C int"))
-    1 <= oversampling_factor <= div(typemax(Cint), samples) ||
-        throw(ArgumentError("invalid oversampling factor or oversampled count"))
-    return Int(samples) * Int(oversampling_factor)
+    return Int(samples)
 end
 
 function sample_photons(legs::Vector{ChargedParticle};
                         kt::Tuple{Real,Real}, eta::Tuple{Real,Real}, samples, seed,
                         phi::Tuple{Real,Real}=full_azimuth, model="covariant-low",
-                        oversampling_factor=1, grid::GridConfig=GridConfig())
+                        grid::GridConfig=GridConfig())
     model in ("covariant-low", "haissinski") ||
         throw(ArgumentError("model must be 'covariant-low' or 'haissinski'"))
-    n = sample_count(samples, oversampling_factor)
+    n = sample_count(samples)
     bounds = Float64[kt..., eta..., phi...]
     photons = Matrix{Float64}(undef, 4, n)
     weights = Vector{Float64}(undef, n)
     net_charge = Ref{Cdouble}()
     charge_conserved = Ref{Cint}()
     message = zeros(UInt8, 1024)
-    status = @ccall library.lowmc_julia_sample_photons_configured(
+    status = @ccall library.lowmc_julia_sample_photons_v3(
         legs::Ptr{ChargedParticle}, length(legs)::Csize_t, bounds::Ptr{Cdouble},
-        samples::Cint, seed::UInt64, model::Cstring, oversampling_factor::Cint,
+        samples::Cint, seed::UInt64, model::Cstring,
         grid::Ref{GridConfig},
         photons::Ptr{Cdouble}, weights::Ptr{Cdouble}, net_charge::Ref{Cdouble},
         charge_conserved::Ref{Cint}, message::Ptr{UInt8}, length(message)::Csize_t
@@ -94,18 +92,18 @@ function sample_dielectrons(legs::Vector{ChargedParticle};
                             mass::Tuple{Real,Real}, qt::Tuple{Real,Real},
                             rapidity::Tuple{Real,Real}, samples, seed,
                             current="leading-low", phi::Tuple{Real,Real}=full_azimuth,
-                            oversampling_factor=1, proposal="auto")
+                            proposal="auto")
     current in ("leading-low", "lichard") ||
         throw(ArgumentError("current must be 'leading-low' or 'lichard'"))
-    n = sample_count(samples, oversampling_factor)
+    n = sample_count(samples)
     bounds = Float64[mass..., qt..., rapidity..., phi...]
     electrons = Matrix{Float64}(undef, 4, n)
     positrons = similar(electrons)
     weights = Vector{Float64}(undef, n)
     message = zeros(UInt8, 1024)
-    status = @ccall library.lowmc_julia_sample_dielectrons_configured(
+    status = @ccall library.lowmc_julia_sample_dielectrons_v3(
         legs::Ptr{ChargedParticle}, length(legs)::Csize_t, bounds::Ptr{Cdouble},
-        samples::Cint, seed::UInt64, current::Cstring, oversampling_factor::Cint,
+        samples::Cint, seed::UInt64, current::Cstring,
         proposal::Cstring, electrons::Ptr{Cdouble},
         positrons::Ptr{Cdouble}, weights::Ptr{Cdouble}, message::Ptr{UInt8},
         length(message)::Csize_t

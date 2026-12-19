@@ -38,8 +38,8 @@ HepMC3 file
 
 In this mode LowMC does not need to write a new HepMC3 file. The current
 HepMC3 diagnostic reads events, reports adapter diagnostics, and can call the
-weighted Low-photon path. Weighted photons are analysis samples: histograms
-must be filled with their weights.
+weighted Low-photon path. For each event, fill histograms with the returned
+C++ importance weights divided by the requested sample count.
 
 ### 3. Pythia Workflows
 
@@ -519,9 +519,11 @@ under "HepMC3 Production-Afterburner Readiness".
 
 ## Weighted Versus Physical Photons
 
-Weighted photons are for analysis and validation. Their `Photon::weight`
-contributes to histograms. Averaging weighted histograms over input events
-estimates inclusive Low-photon spectra.
+Weighted photons and dielectrons are for analysis and validation. Set
+`samples` to the desired number of samples for each event. Divide each C++
+importance weight by `samples` before filling a histogram. The Python and
+Julia interfaces return weights already normalized this way. Averaging such
+histograms over input events estimates inclusive spectra.
 
 Physical event-record photons are different. They should be ordinary stable
 photons with no analysis weight, sampled from the normalized Low shape and from

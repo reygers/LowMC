@@ -38,7 +38,6 @@ lowmc::WeightedEventGeneratorConfig config{
     1000,
     12345,
     lowmc::tunedMassGridAdaptiveEtaPhiConfig(),
-    1, // oversamplingFactor
 };
 
 lowmc::WeightedEventGenerationResult result =
@@ -54,7 +53,7 @@ std::cout << "signed charge sum: "
 for (const lowmc::WeightedEventPhotonSample& sample : result.samples) {
     const lowmc::Photon& photon = sample.photon;
 
-    // Fill histograms with photon.weight.
+    // Fill histograms with photon.weight / config.samples.
     // sample.kT, sample.eta, sample.phi, and sample.proposalDensity are
     // retained for diagnostics and validation.
 }
@@ -79,17 +78,12 @@ The returned `photons` vector is a convenience view of `result.samples[i].photon
 Use `result.samples` when proposal density, sampled `k_T`, `eta`, or `phi` are
 needed for validation.
 
-`Photon::weight` is the weighted event contribution in the configured photon
-phase-space region. Histograms filled with this weight estimate the Low
-photon spectrum for the selected event. Averaging such histograms over many
-input generator events gives the inclusive prediction.
-
-`WeightedEventGeneratorConfig::oversamplingFactor` can be used to reduce
-histogram noise for weighted analyses. If it is larger than one, LowMC returns
-`samples * oversamplingFactor` photon samples and divides each photon weight by
-`oversamplingFactor`. This preserves the expected event contribution while
-providing more histogram entries. It should not be interpreted as a physical
-photon-yield enhancement.
+`Photon::weight` is the importance weight in the configured photon phase-space
+region. The generator returns `config.samples` photons. Fill histograms with
+`photon.weight / config.samples` to estimate the Low photon spectrum for one
+event, and average over input generator events for an inclusive prediction.
+Increase `samples` to reduce sampling noise. Python and Julia return weights
+with the division by `samples` already applied.
 
 `result.chargeConservation.netCharge` reports
 `sum_i inOutSign_i Q_i`. A nonzero value is not silently corrected; it should be
@@ -113,8 +107,7 @@ A CSV-writing diagnostic executable is also available:
 ```sh
 ./build/lowmc_weighted_event_example \
   build/weighted_event_example_p10.csv \
-  --samples 1000 \
-  --oversampling-factor 4 \
+  --samples 4000 \
   --seed 12345 \
   --momentum 10 \
   --kt-min 0.002 \
@@ -144,14 +137,13 @@ lowmc::WeightedDielectronGeneratorConfig pairConfig{
     },
     1000,
     12345,
-    1,                         // oversamplingFactor
 };
 
 lowmc::WeightedDielectronGenerationResult pairs =
     lowmc::generateWeightedDielectrons(selectedParticles, pairConfig);
 
 for (const lowmc::WeightedDielectronSample& sample : pairs.samples) {
-    // Fill pair or single-lepton histograms with sample.dielectron.weight.
+    // Fill histograms with sample.dielectron.weight / pairConfig.samples.
     const lowmc::FourVector& electron = sample.dielectron.electron;
     const lowmc::FourVector& positron = sample.dielectron.positron;
 }

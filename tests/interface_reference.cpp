@@ -46,8 +46,7 @@ void reference(const std::string& name, const std::vector<lowmc::ChargedParticle
 
     lowmc::WeightedEventGeneratorConfig photons;
     photons.phaseSpace = bounds;
-    photons.samples = 12;
-    photons.oversamplingFactor = 3;
+    photons.samples = 36;
     photons.seed = 123;
     photons.gridConfig = config.gridConfig;
     for (const auto model : {lowmc::RealPhotonIntensityModel::CovariantLow,
@@ -64,8 +63,7 @@ void reference(const std::string& name, const std::vector<lowmc::ChargedParticle
 
     lowmc::WeightedDielectronGeneratorConfig pairs;
     pairs.phaseSpace = {0.02, 0.2, 0.01, 0.2, -1., 1., 0.2, 5.9};
-    pairs.samples = 10;
-    pairs.oversamplingFactor = 2;
+    pairs.samples = 20;
     pairs.seed = 234;
     for (const auto model : {lowmc::VirtualCurrentModel::LeadingLow,
                              lowmc::VirtualCurrentModel::LichardEq2_8}) {

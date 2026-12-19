@@ -82,7 +82,6 @@ struct WeightedDielectronGeneratorConfig {
     DielectronPhaseSpace phaseSpace;
     int samples = 1;
     std::uint64_t seed = 12345;
-    int oversamplingFactor = 1;
     DielectronKinematicProposal kinematicProposal =
         DielectronKinematicProposal::LogMassLogQT;
     VirtualCurrentModel virtualCurrentModel =

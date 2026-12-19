@@ -23,7 +23,6 @@ struct Options {
     std::string mode = "toy";
     int events = 1;
     int samples = 16;
-    int oversamplingFactor = 1;
     std::uint64_t seed = 12345;
     double eCM = 13000.0;
     double kTMin = 0.002;
@@ -45,9 +44,7 @@ void printUsage(std::ostream& os) {
        << "  --mode toy|toy-nonconserved|softqcd\n"
        << "                  Select deterministic toy input or generated SoftQCD events\n"
        << "  --events N      Number of accepted events to inspect in softqcd mode\n"
-       << "  --samples N     Base weighted photon samples per accepted event\n"
-       << "  --oversampling-factor N\n"
-       << "                  Multiply samples and divide each photon weight by N\n"
+       << "  --samples N     Weighted photon samples per accepted event\n"
        << "  --seed N        Random seed for Pythia and weighted photons\n"
        << "  --ecm GEV       Pythia center-of-mass energy in softqcd mode\n"
        << "  --kt-min GEV    Minimum photon k_T\n"
@@ -118,9 +115,6 @@ Options parseOptions(int argc, char** argv) {
             options.events = parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--samples") {
             options.samples = parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
-        } else if (argument == "--oversampling-factor") {
-            options.oversamplingFactor =
-                parsePositiveInt(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--seed") {
             options.seed = parseUInt64(readStringOption(index, argc, argv, argument), argument);
         } else if (argument == "--ecm") {
@@ -206,7 +200,6 @@ lowmc::WeightedEventGeneratorConfig makeGeneratorConfig(const Options& options) 
         options.samples,
         options.seed,
         lowmc::tunedMassGridAdaptiveEtaPhiConfig(),
-        options.oversamplingFactor,
     };
 }
 
@@ -236,9 +229,7 @@ void printGeneratedPhotonDiagnostic(
     int eventIndex,
     const std::string& mode,
     const lowmc::AdapterParticleSelectionResult& selection,
-    const lowmc::WeightedEventGenerationResult& result,
-    int baseSamples,
-    int oversamplingFactor) {
+    const lowmc::WeightedEventGenerationResult& result) {
     const lowmc::WeightSummary& summary = result.weightSummary;
     const double effectiveSampleFraction =
         summary.count > 0
@@ -248,8 +239,6 @@ void printGeneratedPhotonDiagnostic(
     printAdapterDiagnosticPrefix(eventIndex, mode, selection.diagnostic);
     std::cout << " photon_status=generated"
               << " samples=" << summary.count
-              << " base_samples=" << baseSamples
-              << " oversampling_factor=" << oversamplingFactor
               << " sum_weight=" << summary.sumWeight
               << " mean_weight=" << summary.meanWeight
               << " weight_rms=" << std::sqrt(summary.varianceWeight)
@@ -263,9 +252,7 @@ void runSelection(
     int eventIndex,
     const std::string& mode,
     const Pythia8::Event& event,
-    const lowmc::WeightedEventGeneratorConfig& config,
-    int baseSamples,
-    int oversamplingFactor) {
+    const lowmc::WeightedEventGeneratorConfig& config) {
     const lowmc::AdapterParticleSelectionResult selection =
         lowmc::pythia8::selectChargedParticles(event);
 
@@ -280,9 +267,7 @@ void runSelection(
         eventIndex,
         mode,
         selection,
-        result,
-        baseSamples,
-        oversamplingFactor);
+        result);
 }
 
 }  // namespace
@@ -299,9 +284,7 @@ int main(int argc, char** argv) {
                 0,
                 options.mode,
                 event,
-                config,
-                options.samples,
-                options.oversamplingFactor);
+                config);
             return EXIT_SUCCESS;
         }
 
@@ -322,9 +305,7 @@ int main(int argc, char** argv) {
                 acceptedEvents,
                 options.mode,
                 pythia.event,
-                config,
-                options.samples,
-                options.oversamplingFactor);
+                config);
             ++acceptedEvents;
         }
     } catch (const std::exception& error) {

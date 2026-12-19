@@ -2198,44 +2198,44 @@ void testWeightedEventGeneratorReportsDiagnostics() {
         "event generator weight summary should summarize returned photons");
 }
 
-void testWeightedEventGeneratorAppliesOversamplingFactor() {
+void testWeightedEventGeneratorUsesRequestedSampleCount() {
     lowmc::WeightedEventGeneratorConfig baseConfig = eventGeneratorTestConfig(123);
-    lowmc::WeightedEventGeneratorConfig oversampledConfig = baseConfig;
-    oversampledConfig.oversamplingFactor = 3;
+    lowmc::WeightedEventGeneratorConfig largerConfig = baseConfig;
+    largerConfig.samples *= 3;
 
     const lowmc::WeightedEventGenerationResult base =
         lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), baseConfig);
-    const lowmc::WeightedEventGenerationResult oversampled =
-        lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), oversampledConfig);
+    const lowmc::WeightedEventGenerationResult larger =
+        lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), largerConfig);
 
     require(
-        oversampled.samples.size() == base.samples.size() * 3,
-        "oversampling factor should multiply returned sample records");
+        larger.samples.size() == base.samples.size() * 3,
+        "returned sample records should match the requested sample count");
     require(
-        oversampled.photons.size() == base.photons.size() * 3,
-        "oversampling factor should multiply returned photons");
+        larger.photons.size() == base.photons.size() * 3,
+        "returned photons should match the requested sample count");
 
     for (std::size_t index = 0; index < base.samples.size(); ++index) {
         requireNear(
-            oversampled.samples[index].photon.momentum.E,
+            larger.samples[index].photon.momentum.E,
             base.samples[index].photon.momentum.E,
             1.0e-15,
-            "oversampling should preserve sampled photon sequence");
+            "sample count should preserve the sampled photon sequence");
         requireNear(
-            oversampled.samples[index].proposalDensity,
+            larger.samples[index].proposalDensity,
             base.samples[index].proposalDensity,
             1.0e-15,
-            "oversampling should preserve proposal density sequence");
+            "sample count should preserve the proposal density sequence");
         requireNear(
-            oversampled.samples[index].photon.weight * 3.0,
+            larger.samples[index].photon.weight,
             base.samples[index].photon.weight,
             1.0e-14,
-            "oversampling should scale individual weights down");
+            "sample count should preserve individual importance weights");
     }
 
     require(
-        oversampled.weightSummary.count == oversampled.photons.size(),
-        "oversampled weight summary should summarize scaled returned photons");
+        larger.weightSummary.count == larger.photons.size(),
+        "weight summary should include all returned photons");
 }
 
 void generateWeightedEventWithInvalidPhaseSpace() {
@@ -2244,16 +2244,9 @@ void generateWeightedEventWithInvalidPhaseSpace() {
     static_cast<void>(lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), config));
 }
 
-void generateWeightedEventWithInvalidOversamplingFactor() {
+void generateWeightedEventWithNegativeSampleCount() {
     lowmc::WeightedEventGeneratorConfig config = eventGeneratorTestConfig(123);
-    config.oversamplingFactor = 0;
-    static_cast<void>(lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), config));
-}
-
-void generateWeightedEventWithTooManyOversampledPhotons() {
-    lowmc::WeightedEventGeneratorConfig config = eventGeneratorTestConfig(123);
-    config.samples = std::numeric_limits<int>::max();
-    config.oversamplingFactor = 2;
+    config.samples = -1;
     static_cast<void>(lowmc::generateWeightedPhotons(eventGeneratorToyParticles(), config));
 }
 
@@ -2262,11 +2255,8 @@ void testWeightedEventGeneratorRejectsInvalidInputs() {
         generateWeightedEventWithInvalidPhaseSpace,
         "event generator should reject invalid phase space");
     requireThrowsInvalidArgument(
-        generateWeightedEventWithInvalidOversamplingFactor,
-        "event generator should reject invalid oversampling factor");
-    requireThrowsInvalidArgument(
-        generateWeightedEventWithTooManyOversampledPhotons,
-        "event generator should reject oversampled sample-count overflow");
+        generateWeightedEventWithNegativeSampleCount,
+        "event generator should reject a negative sample count");
 }
 
 void testShapeUnweightingReturnsDiagnosticsAndUnitWeightCandidates() {
@@ -3323,12 +3313,12 @@ void testWeightedDielectronGeneratorIsReproducible() {
     const std::vector<lowmc::ChargedParticle> particles =
         dielectronTestCurrent().particles();
     const lowmc::WeightedDielectronGeneratorConfig config{
-        testDielectronPhaseSpace(), 12, 98765, 2};
+        testDielectronPhaseSpace(), 24, 98765};
     const lowmc::WeightedDielectronGenerationResult first =
         lowmc::generateWeightedDielectrons(particles, config);
     const lowmc::WeightedDielectronGenerationResult second =
         lowmc::generateWeightedDielectrons(particles, config);
-    require(first.samples.size() == 24, "dielectron oversampling should increase sample count");
+    require(first.samples.size() == 24, "dielectron generator should return the requested sample count");
     require(first.samples.size() == second.samples.size(),
         "repeated dielectron generation should preserve sample count");
     for (std::size_t index = 0; index < first.samples.size(); ++index) {
@@ -3453,7 +3443,7 @@ int main() {
     testWeightedEventGeneratorIsReproducible();
     testWeightedEventGeneratorChangesWithSeed();
     testWeightedEventGeneratorReportsDiagnostics();
-    testWeightedEventGeneratorAppliesOversamplingFactor();
+    testWeightedEventGeneratorUsesRequestedSampleCount();
     testWeightedEventGeneratorRejectsInvalidInputs();
     testShapeUnweightingReturnsDiagnosticsAndUnitWeightCandidates();
     testShapeUnweightingAnalyticBoundAuditIsNonMutatingAndSafe();

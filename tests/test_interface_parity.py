@@ -40,15 +40,15 @@ def check(reference):
             np.testing.assert_allclose(values + [r["status"] == "ok"], data[case, mode][0],
                                        rtol=2e-10, atol=1e-14)
         for mode, model in (("photons", "covariant-low"), ("haissinski", "haissinski")):
-            r = lowmc.sample_photons(legs, **bounds, samples=12, oversampling_factor=3,
+            r = lowmc.sample_photons(legs, **bounds, samples=36,
                                      seed=123, grid=grid, model=model)
             np.testing.assert_allclose(np.column_stack((r["photons"], r["weights"])),
                                        data[case, mode], rtol=1e-11, atol=1e-14)
         for current, mode, proposal in (("leading-low", "leading", "logarithmic"),
                                         ("lichard", "lichard", "uniform-squared")):
             r = lowmc.sample_dielectrons(legs, mass=(.02, .2), qt=(.01, .2),
-                                        rapidity=(-1, 1), phi=(.2, 5.9), samples=10,
-                                        oversampling_factor=2, seed=234, current=current, proposal=proposal)
+                                        rapidity=(-1, 1), phi=(.2, 5.9), samples=20,
+                                        seed=234, current=current, proposal=proposal)
             np.testing.assert_allclose(
                 np.column_stack((r["electrons"], r["positrons"], r["weights"])),
                 data[case, mode], rtol=1e-11, atol=1e-14)
@@ -59,8 +59,7 @@ def check(reference):
     with np.testing.assert_raises_regex(ValueError, "requires unfactorized"):
         lowmc.integrate_photon_yield(legs, **bounds, model="haissinski", energy=(.05, .17))
     with np.testing.assert_raises(ValueError):
-        lowmc.sample_photons(legs, **bounds, samples=2, seed=1, model="haissinski",
-                             oversampling_factor=2**31 - 1)
+        lowmc.sample_photons(legs, **bounds, samples=0, seed=1, model="haissinski")
     print("Python/C++ parity: all five events, both photon models and both pair proposals")
 
 

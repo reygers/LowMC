@@ -61,9 +61,9 @@ lowmc::PhotonPhaseSpace photonBounds(const double* bounds) {
 
 }  // namespace
 
-extern "C" int lowmc_julia_sample_photons_configured(
+extern "C" int lowmc_julia_sample_photons_v3(
     const Particle* input, std::size_t count, const double* bounds,
-    int samples, std::uint64_t seed, const char* model, int oversamplingFactor,
+    int samples, std::uint64_t seed, const char* model,
     const GridConfig* grid, double* photons, double* weights,
     double* netCharge, int* chargeConserved, char* error, std::size_t capacity) noexcept {
     return withErrorBuffer(error, capacity, [&] {
@@ -75,7 +75,6 @@ extern "C" int lowmc_julia_sample_photons_configured(
         config.phaseSpace = photonBounds(bounds);
         config.samples = samples;
         config.seed = seed;
-        config.oversamplingFactor = oversamplingFactor;
         config.gridConfig = unpackGrid(*grid);
 
         const auto result = lowmc::generateWeightedPhotons(particles, config);
@@ -88,9 +87,9 @@ extern "C" int lowmc_julia_sample_photons_configured(
     });
 }
 
-extern "C" int lowmc_julia_sample_dielectrons_configured(
+extern "C" int lowmc_julia_sample_dielectrons_v3(
     const Particle* input, std::size_t count, const double* bounds,
-    int samples, std::uint64_t seed, const char* current, int oversamplingFactor,
+    int samples, std::uint64_t seed, const char* current,
     const char* proposal, double* electrons, double* positrons,
     double* weights, char* error, std::size_t capacity) noexcept {
     return withErrorBuffer(error, capacity, [&] {
@@ -102,7 +101,6 @@ extern "C" int lowmc_julia_sample_dielectrons_configured(
         };
         config.samples = samples;
         config.seed = seed;
-        config.oversamplingFactor = oversamplingFactor;
         config.virtualCurrentModel = lowmc::bindings::virtualModel(current);
         config.kinematicProposal = lowmc::bindings::dielectronProposal(proposal, bounds[2]);
 
